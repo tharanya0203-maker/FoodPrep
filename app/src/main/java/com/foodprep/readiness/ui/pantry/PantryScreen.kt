@@ -1,0 +1,337 @@
+package com.foodprep.readiness.ui.pantry
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.foodprep.readiness.domain.model.FoodCategory
+import com.foodprep.readiness.domain.model.FoodItem
+import com.foodprep.readiness.domain.usecase.ReadinessCalculator
+import com.foodprep.readiness.ui.components.ConfirmationDialog
+import com.foodprep.readiness.ui.components.EmptyStateCard
+import com.foodprep.readiness.ui.components.ExpiryStatusBadge
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+@Composable
+fun PantryScreen(
+    viewModel: PantryViewModel,
+    initialExpiringOnly: Boolean = false,
+    onConsumeInitialFilter: () -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showEditor by remember { mutableStateOf(false) }
+    var editingItem by remember { mutableStateOf<FoodItem?>(null) }
+    var itemToDelete by remember { mutableStateOf<FoodItem?>(null) }
+
+    LaunchedEffect(initialExpiringOnly) {
+        if (initialExpiringOnly) {
+            viewModel.onExpiryFilterChange(PantryExpiryFilter.EXPIRING)
+            onConsumeInitialFilter()
+        }
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    editingItem = null
+                    showEditor = true
+                }
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = "Add food item")
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Emergency Pantry",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    Text(
+                        text = "${uiState.items.size} items · ${ReadinessCalculator.formatNumber(uiState.totalCalories)} kcal shown",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                TextButton(
+                    onClick = {
+                        val next = when (uiState.sortOrder) {
+                            PantrySortOrder.EXPIRY_SOONEST -> PantrySortOrder.NAME_ASC
+                            PantrySortOrder.NAME_ASC -> PantrySortOrder.CALORIES_DESC
+                            PantrySortOrder.CALORIES_DESC -> PantrySortOrder.EXPIRY_SOONEST
+                        }
+                        viewModel.onSortOrderChange(next)
+                    }
+                ) {
+                    Text("Sort: ${uiState.sortOrder.label}")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = uiState.searchQuery,
+                onValueChange = viewModel::onSearchQueryChange,
+                placeholder = { Text("Search food, shelf, lot code...") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (uiState.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
+                            Icon(Icons.Rounded.Clear, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PantryExpiryFilter.entries.forEach { filter ->
+                    FilterChip(
+                        selected = uiState.expiryFilter == filter,
+                        onClick = { viewModel.onExpiryFilterChange(filter) },
+                        label = { Text(filter.label) }
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = uiState.selectedCategory == null,
+                    onClick = { viewModel.onCategorySelected(null) },
+                    label = { Text("All Groups") }
+                )
+                FoodCategory.entries.forEach { cat ->
+                    FilterChip(
+                        selected = uiState.selectedCategory == cat,
+                        onClick = {
+                            viewModel.onCategorySelected(if (uiState.selectedCategory == cat) null else cat)
+                        },
+                        label = { Text(cat.displayName) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            if (uiState.items.isEmpty()) {
+                EmptyStateCard(
+                    icon = Icons.Rounded.Inventory2,
+                    title = "No matching food items",
+                    message = "Tap + to add shelf-stable food reserves or clear your current filters.",
+                    modifier = Modifier.padding(top = 24.dp)
+                )
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 92.dp)
+                ) {
+                    items(uiState.items, key = { it.id }) { item ->
+                        FoodItemCard(
+                            item = item,
+                            warningWindowDays = uiState.settings.expiryWarningDays,
+                            onEdit = {
+                                editingItem = item
+                                showEditor = true
+                            },
+                            onIncrement = { viewModel.adjustQuantity(item.id, 1.0) },
+                            onDecrement = { viewModel.adjustQuantity(item.id, -1.0) },
+                            onDelete = { itemToDelete = item }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showEditor) {
+        AddEditFoodSheet(
+            existingItem = editingItem,
+            onSave = { item ->
+                viewModel.saveItem(item)
+                showEditor = false
+            },
+            onDismiss = { showEditor = false }
+        )
+    }
+
+    itemToDelete?.let { pending ->
+        ConfirmationDialog(
+            title = "Delete food item?",
+            message = "Remove \"${pending.name}\" from your emergency pantry inventory?",
+            confirmLabel = "Delete",
+            onConfirm = {
+                viewModel.deleteItem(pending.id)
+                itemToDelete = null
+            },
+            onDismiss = { itemToDelete = null }
+        )
+    }
+}
+
+@Composable
+private fun FoodItemCard(
+    item: FoodItem,
+    warningWindowDays: Int,
+    onEdit: () -> Unit,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val today = LocalDate.now()
+    val status = item.expiryStatus(today, warningWindowDays)
+    val daysLeft = item.daysUntilExpiry(today)
+    val expirySummary = when {
+        daysLeft < 0 -> "Expired ${-daysLeft}d ago (${item.expiryDate.format(DateTimeFormatter.ISO_LOCAL_DATE)})"
+        daysLeft == 0L -> "Expires today"
+        daysLeft <= 60 -> "Expires in ${daysLeft}d (${item.expiryDate.format(DateTimeFormatter.ISO_LOCAL_DATE)})"
+        else -> "Exp: ${item.expiryDate.format(DateTimeFormatter.ISO_LOCAL_DATE)} (${daysLeft}d)"
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onEdit),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.name,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = "${item.category.displayName} · ${item.storageLocation.displayName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                ExpiryStatusBadge(status = status)
+            }
+
+            Text(
+                text = expirySummary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            if (item.notes.isNotBlank()) {
+                Text(
+                    text = item.notes,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${ReadinessCalculator.formatQuantity(item.quantity)} ${item.unit} · ${ReadinessCalculator.formatNumber(item.totalCalories)} kcal",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDecrement, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Rounded.Remove, contentDescription = "Decrease quantity")
+                    }
+                    IconButton(onClick = onIncrement, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Rounded.Add, contentDescription = "Increase quantity")
+                    }
+                    IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            Icons.Rounded.DeleteOutline,
+                            contentDescription = "Delete item",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
