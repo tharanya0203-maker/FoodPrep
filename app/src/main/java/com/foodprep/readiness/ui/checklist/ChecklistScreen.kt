@@ -1,5 +1,6 @@
 package com.foodprep.readiness.ui.checklist
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,15 +17,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -38,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -52,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foodprep.readiness.domain.model.ChecklistCategory
@@ -61,15 +71,32 @@ import com.foodprep.readiness.ui.components.ConfirmationDialog
 import com.foodprep.readiness.ui.components.EmptyStateCard
 import com.foodprep.readiness.ui.components.ResponsiveContainer
 import com.foodprep.readiness.ui.theme.ForestGreen
+import com.foodprep.readiness.ui.theme.ForestGreenDeep
 import com.foodprep.readiness.ui.theme.FreshGreen
 import com.foodprep.readiness.ui.theme.FreshMintSoft
 import com.foodprep.readiness.ui.theme.PureWhite
 
+private data class PlanningTier(
+    val title: String,
+    val focus: String
+)
+
+private val PlanningTiers = listOf(
+    PlanningTier("3-Day Baseline (72 Hours)", "Zero-cook foods, 11.4 L water/person, manual opener, headlamps, and go-bag snacks."),
+    PlanningTier("7-Day Resilience", "Add canned proteins/vegetables, rolled oats, camp stove fuel, and electrolyte packets."),
+    PlanningTier("14-Day+ Household Plan", "Add bulk rice, dried lentils, Mylar/O2 storage, FIFO labeling, and dedicated dietary bins.")
+)
+
 @Composable
-fun ChecklistScreen(viewModel: ChecklistViewModel) {
+fun ChecklistScreen(
+    viewModel: ChecklistViewModel,
+    onOpenFoodSafety: () -> Unit = {},
+    onOpenFoodDatabase: () -> Unit = {}
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var planningExpanded by remember { mutableStateOf(false) }
 
     val progress = if (uiState.totalCount == 0) 0f else uiState.completedCount.toFloat() / uiState.totalCount.toFloat()
 
@@ -88,115 +115,285 @@ fun ChecklistScreen(viewModel: ChecklistViewModel) {
         }
     ) { innerPadding ->
         ResponsiveContainer(modifier = Modifier.padding(innerPadding)) { layout ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = layout.horizontalPadding)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    horizontal = layout.horizontalPadding,
+                    vertical = 14.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.large)
-                        .background(Brush.linearGradient(listOf(ForestGreen, FreshGreen)))
-                        .padding(18.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Readiness Checklist",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = PureWhite
-                                )
-                                Text(
-                                    text = "${uiState.completedCount} of ${uiState.totalCount} complete (${(progress * 100).toInt()}%)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = FreshMintSoft
-                                )
-                            }
-                            ChecklistReadyIllustration(modifier = Modifier.size(56.dp))
-                            IconButton(onClick = { showResetDialog = true }) {
-                                Icon(
-                                    Icons.Rounded.RestartAlt,
-                                    contentDescription = "Reset checklist progress",
-                                    tint = PureWhite
-                                )
-                            }
-                        }
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            color = FreshMintSoft,
-                            trackColor = PureWhite.copy(alpha = 0.24f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(50))
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                val chipColors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = uiState.selectedCategory == null,
-                        onClick = { viewModel.selectCategory(null) },
-                        label = { Text("All") },
-                        colors = chipColors,
-                        shape = RoundedCornerShape(50)
-                    )
-                    ChecklistCategory.entries.forEach { cat ->
-                        FilterChip(
-                            selected = uiState.selectedCategory == cat,
-                            onClick = {
-                                viewModel.selectCategory(if (uiState.selectedCategory == cat) null else cat)
-                            },
-                            label = { Text(cat.displayName) },
-                            colors = chipColors,
-                            shape = RoundedCornerShape(50)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (uiState.items.isEmpty()) {
-                    EmptyStateCard(
-                        icon = Icons.Rounded.Checklist,
-                        title = "No tasks in this category",
-                        message = "Tap + to add a custom emergency preparation task.",
-                        modifier = Modifier.padding(top = 24.dp)
-                    )
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)
+                // Hero Progress Card
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.large)
+                            .background(Brush.linearGradient(listOf(ForestGreenDeep, ForestGreen, FreshGreen)))
+                            .padding(18.dp)
                     ) {
-                        items(uiState.items, key = { it.id }) { item ->
-                            ChecklistRowCard(
-                                item = item,
-                                onToggle = { viewModel.toggleCompleted(item) },
-                                onDelete = if (item.isCustom) ({ viewModel.deleteItem(item.id) }) else null
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Readiness Checklist",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = PureWhite
+                                    )
+                                    Text(
+                                        text = "${uiState.progressPercent}% ready · ${uiState.completedCount} of ${uiState.totalCount} saved locally",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = FreshMintSoft
+                                    )
+                                }
+                                ChecklistReadyIllustration(modifier = Modifier.size(54.dp))
+                                IconButton(onClick = { showResetDialog = true }) {
+                                    Icon(
+                                        Icons.Rounded.RestartAlt,
+                                        contentDescription = "Reset checklist progress",
+                                        tint = PureWhite
+                                    )
+                                }
+                            }
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                color = FreshMintSoft,
+                                trackColor = PureWhite.copy(alpha = 0.24f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(50))
                             )
                         }
                     }
                 }
+
+                // 5-Pillar Progress Summary Strip
+                item {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(uiState.pillarProgress, key = { it.category.name }) { pillar ->
+                            val selected = uiState.selectedCategory == pillar.category
+                            Card(
+                                modifier = Modifier
+                                    .width(142.dp)
+                                    .clickable {
+                                        viewModel.selectCategory(if (selected) null else pillar.category)
+                                    },
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainer
+                                ),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant
+                                ),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = pillar.category.displayName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${pillar.percent}% (${pillar.completed}/${pillar.total})",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    LinearProgressIndicator(
+                                        progress = { if (pillar.total == 0) 0f else pillar.completed.toFloat() / pillar.total.toFloat() },
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(50))
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Category filter chips
+                item {
+                    val chipColors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = uiState.selectedCategory == null,
+                            onClick = { viewModel.selectCategory(null) },
+                            label = { Text("All (${uiState.totalCount})") },
+                            colors = chipColors,
+                            shape = RoundedCornerShape(50)
+                        )
+                        ChecklistCategory.entries.forEach { cat ->
+                            FilterChip(
+                                selected = uiState.selectedCategory == cat,
+                                onClick = {
+                                    viewModel.selectCategory(if (uiState.selectedCategory == cat) null else cat)
+                                },
+                                label = { Text(cat.displayName) },
+                                colors = chipColors,
+                                shape = RoundedCornerShape(50)
+                            )
+                        }
+                    }
+                }
+
+                // Focused category planning tip banner
+                uiState.selectedCategory?.let { focused ->
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "${focused.displayName} tip: ${focused.planningTip}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
+
+                if (uiState.items.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            icon = Icons.Rounded.Checklist,
+                            title = "No tasks in this category",
+                            message = "Tap + to add a custom emergency preparation task."
+                        )
+                    }
+                } else {
+                    items(uiState.items, key = { it.id }) { item ->
+                        ChecklistRowCard(
+                            item = item,
+                            onToggle = { viewModel.toggleCompleted(item) },
+                            onDelete = if (item.isCustom) ({ viewModel.deleteItem(item.id) }) else null
+                        )
+                    }
+                }
+
+                // Emergency Food Planning & Preparation Guides Section
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { planningExpanded = !planningExpanded },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = MaterialTheme.shapes.large
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MenuBook,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "Emergency Food Planning Guide",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (planningExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = null
+                                )
+                            }
+                            Text(
+                                text = "Build gradually from a 3-day baseline toward 7 and 14+ days of calm household resilience.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            AnimatedVisibility(visible = planningExpanded) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    PlanningTiers.forEach { tier ->
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                                .padding(12.dp)
+                                        ) {
+                                            Text(text = tier.title, style = MaterialTheme.typography.titleSmall)
+                                            Text(
+                                                text = tier.focus,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "• Adult baseline: ~2,000 kcal/day · Children: ~1,400 kcal/day · Water: ~3.8 L (1 gal)/person/day.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = onOpenFoodSafety,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Rounded.Security, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.padding(2.dp))
+                                    Text("Safety Hub", maxLines = 1)
+                                }
+                                Button(
+                                    onClick = onOpenFoodDatabase,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Food Guide", maxLines = 1)
+                                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(86.dp)) }
             }
         }
     }
@@ -305,7 +502,7 @@ private fun AddChecklistTaskDialog(
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf(ChecklistCategory.GEAR_TOOLS) }
+    var selectedCategory by remember { mutableStateOf(ChecklistCategory.FOOD_SUPPLIES) }
     var showError by remember { mutableStateOf(false) }
 
     AlertDialog(

@@ -108,7 +108,7 @@ class ReadinessCalculatorTest {
             ReadinessChecklistItem(
                 id = 1,
                 title = "Can opener",
-                category = ChecklistCategory.GEAR_TOOLS,
+                category = ChecklistCategory.COOKING_EQUIPMENT,
                 isCompleted = true
             )
         )

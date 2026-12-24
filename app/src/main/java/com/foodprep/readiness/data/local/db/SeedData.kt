@@ -174,117 +174,174 @@ object SeedData {
     )
 
     fun starterChecklistItems(): List<ChecklistItemEntity> = listOf(
+        // 1. Drinking Water (4)
         ChecklistItemEntity(
-            title = "Manual can opener (non-electric)",
-            description = "Store a backup heavy-duty manual opener with your canned goods.",
-            category = ChecklistCategory.GEAR_TOOLS.name,
+            title = "3-day+ sealed drinking water reserve",
+            description = "At least 3.8 L (1 gal) per person per day minimum — more for hot climates, illness, or pets.",
+            category = ChecklistCategory.DRINKING_WATER.name,
             isCompleted = true,
-            isCustom = false,
-            priority = 1
-        ),
-        ChecklistItemEntity(
-            title = "Camp stove & sealed fuel canisters",
-            description = "For safe outdoor heating only — never burn indoors due to CO risk.",
-            category = ChecklistCategory.COOKING_POWER.name,
-            isCompleted = true,
-            isCustom = false,
-            priority = 1
-        ),
-        ChecklistItemEntity(
-            title = "Battery / solar lantern & headlamps",
-            description = "Hands-free lighting for safe meal prep during blackouts.",
-            category = ChecklistCategory.COOKING_POWER.name,
-            isCompleted = false,
             isCustom = false,
             priority = 1
         ),
         ChecklistItemEntity(
             title = "Portable water filter (0.1 micron)",
-            description = "Hollow-fiber gravity or squeeze filter for backup disinfection.",
-            category = ChecklistCategory.SANITATION.name,
+            description = "Hollow-fiber squeeze or gravity filter for emergency water backup.",
+            category = ChecklistCategory.DRINKING_WATER.name,
             isCompleted = false,
             isCustom = false,
             priority = 1
         ),
         ChecklistItemEntity(
             title = "Unscented household bleach (fresh bottle)",
-            description = "6%–8.25% sodium hypochlorite for emergency water purification; replace yearly.",
-            category = ChecklistCategory.SANITATION.name,
+            description = "6%–8.25% sodium hypochlorite for emergency disinfection (8 drops/gal, wait 30 min).",
+            category = ChecklistCategory.DRINKING_WATER.name,
             isCompleted = false,
             isCustom = false,
             priority = 1
         ),
         ChecklistItemEntity(
-            title = "Freezer & refrigerator thermometer",
-            description = "Helps verify safe 4°C (40°F) threshold after power interruptions.",
-            category = ChecklistCategory.SANITATION.name,
+            title = "Electrolyte / oral rehydration packets",
+            description = "Supports safe hydration during heatwaves, fever, or heavy physical effort.",
+            category = ChecklistCategory.DRINKING_WATER.name,
             isCompleted = false,
             isCustom = false,
             priority = 2
         ),
+
+        // 2. Food Supplies (4)
         ChecklistItemEntity(
-            title = "Waterproof matches & ferro rod",
-            description = "Two independent fire-starting methods stored dry.",
-            category = ChecklistCategory.GEAR_TOOLS.name,
+            title = "72-hour no-cook meal reserve packed",
+            description = "Nut butter, meal bars, crackers, ready-to-eat beans/fish requiring zero power.",
+            category = ChecklistCategory.FOOD_SUPPLIES.name,
+            isCompleted = false,
+            isCustom = false,
+            priority = 1
+        ),
+        ChecklistItemEntity(
+            title = "Shelf-stable grain & protein base stocked",
+            description = "White rice, rolled oats, dried lentils, canned beans, tuna, or chicken.",
+            category = ChecklistCategory.FOOD_SUPPLIES.name,
             isCompleted = true,
             isCustom = false,
             priority = 1
         ),
         ChecklistItemEntity(
-            title = "Disposable plates, cups & heavy foil",
-            description = "Reduces drinking water spent washing dishes during outages.",
-            category = ChecklistCategory.GEAR_TOOLS.name,
+            title = "Fruits, vegetables & comfort foods",
+            description = "Canned produce, dried fruit, tea/coffee, honey (>12 mo old only), and seasonings.",
+            category = ChecklistCategory.FOOD_SUPPLIES.name,
             isCompleted = false,
             isCustom = false,
             priority = 2
         ),
         ChecklistItemEntity(
-            title = "Label shelves by earliest expiry (FIFO)",
-            description = "Move newest purchases to the back so older stock rotates first.",
-            category = ChecklistCategory.ROTATION.name,
+            title = "Go-bag portable rations rotated",
+            description = "Keep 2–3 days of lightweight food per household member inside evacuation packs.",
+            category = ChecklistCategory.FOOD_SUPPLIES.name,
+            isCompleted = false,
+            isCustom = false,
+            priority = 1
+        ),
+
+        // 3. Storage (4)
+        ChecklistItemEntity(
+            title = "Airtight pest-proof bins for dry staples",
+            description = "Protect rice, oats, pasta, and crackers from moisture, insects, and rodents.",
+            category = ChecklistCategory.STORAGE.name,
             isCompleted = false,
             isCustom = false,
             priority = 1
         ),
         ChecklistItemEntity(
-            title = "Quarterly pantry audit scheduled",
-            description = "Inspect seals, check for dents/rust, pests, or moisture damage.",
-            category = ChecklistCategory.ROTATION.name,
+            title = "FIFO shelf rotation & lid date labeling",
+            description = "Move newer items to the back and mark purchase month clearly on cans/jugs.",
+            category = ChecklistCategory.STORAGE.name,
+            isCompleted = false,
+            isCustom = false,
+            priority = 1
+        ),
+        ChecklistItemEntity(
+            title = "Freezer & refrigerator thermometers placed",
+            description = "Verify safe 4°C (40°F) threshold during and after power interruptions.",
+            category = ChecklistCategory.STORAGE.name,
             isCompleted = false,
             isCustom = false,
             priority = 2
         ),
         ChecklistItemEntity(
-            title = "Printed meal plan & dietary allergy sheet",
-            description = "Laminated reference of no-cook meals and safe foods per member.",
-            category = ChecklistCategory.DOCUMENTS.name,
+            title = "Elevated cool, dark storage zone audited",
+            description = "Keep cans and water jugs off damp concrete and away from water heaters/heat swings.",
+            category = ChecklistCategory.STORAGE.name,
             isCompleted = false,
             isCustom = false,
             priority = 2
         ),
+
+        // 4. Cooking Equipment (4)
         ChecklistItemEntity(
-            title = "NOAA / hand-crank emergency radio",
-            description = "Receive boil-water advisories and weather alerts with no cell network.",
-            category = ChecklistCategory.DOCUMENTS.name,
-            isCompleted = false,
-            isCustom = false,
-            priority = 1
-        ),
-        ChecklistItemEntity(
-            title = "72-hour no-cook food packed in Go-Bag",
-            description = "Bars, nut butter packets, ready-to-eat pouches requiring zero prep.",
-            category = ChecklistCategory.GO_BAG.name,
-            isCompleted = false,
-            isCustom = false,
-            priority = 1
-        ),
-        ChecklistItemEntity(
-            title = "Stainless steel bottle & water tablets",
-            description = "Allows boiling and chemical backup on the move.",
-            category = ChecklistCategory.GO_BAG.name,
+            title = "Manual can opener (primary + backup)",
+            description = "Non-electric heavy-duty opener stored directly beside canned goods.",
+            category = ChecklistCategory.COOKING_EQUIPMENT.name,
             isCompleted = true,
             isCustom = false,
             priority = 1
+        ),
+        ChecklistItemEntity(
+            title = "Outdoor camp stove & sealed fuel canisters",
+            description = "Strictly for outdoor ventilated use only — never operate indoors (CO hazard).",
+            category = ChecklistCategory.COOKING_EQUIPMENT.name,
+            isCompleted = true,
+            isCustom = false,
+            priority = 1
+        ),
+        ChecklistItemEntity(
+            title = "Waterproof matches, lighter & ferro rod",
+            description = "Keep two independent fire-starting methods sealed dry.",
+            category = ChecklistCategory.COOKING_EQUIPMENT.name,
+            isCompleted = true,
+            isCustom = false,
+            priority = 1
+        ),
+        ChecklistItemEntity(
+            title = "Headlamps, lantern & disposable tableware",
+            description = "Hands-free prep light plus paper plates/cups to reduce dishwashing water use.",
+            category = ChecklistCategory.COOKING_EQUIPMENT.name,
+            isCompleted = false,
+            isCustom = false,
+            priority = 2
+        ),
+
+        // 5. Dietary Needs (4)
+        ChecklistItemEntity(
+            title = "Laminated household allergy & diet sheet",
+            description = "List allergies, intolerances, medical restrictions, and safe meal pairings per person.",
+            category = ChecklistCategory.DIETARY_NEEDS.name,
+            isCompleted = false,
+            isCustom = false,
+            priority = 1
+        ),
+        ChecklistItemEntity(
+            title = "Dedicated allergen-free / GF storage bin",
+            description = "Separate certified gluten-free or nut-free staples with dedicated clean utensils.",
+            category = ChecklistCategory.DIETARY_NEEDS.name,
+            isCompleted = false,
+            isCustom = false,
+            priority = 2
+        ),
+        ChecklistItemEntity(
+            title = "Infant formula or special medical nutrition",
+            description = "Verify strict printed 'Use By' dates monthly; prefer ready-to-feed when water is uncertain.",
+            category = ChecklistCategory.DIETARY_NEEDS.name,
+            isCompleted = false,
+            isCustom = false,
+            priority = 1
+        ),
+        ChecklistItemEntity(
+            title = "Low-sodium, diabetic & pet food backups",
+            description = "Include glucose tablets/juice boxes, low-sodium soups, and sealed pet rations if applicable.",
+            category = ChecklistCategory.DIETARY_NEEDS.name,
+            isCompleted = false,
+            isCustom = false,
+            priority = 2
         )
     )
 }

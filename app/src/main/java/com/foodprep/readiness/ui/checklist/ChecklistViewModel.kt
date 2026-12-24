@@ -13,12 +13,25 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+data class PillarProgress(
+    val category: ChecklistCategory,
+    val completed: Int,
+    val total: Int
+) {
+    val percent: Int
+        get() = if (total == 0) 0 else ((completed.toFloat() / total.toFloat()) * 100f).toInt()
+}
+
 data class ChecklistUiState(
     val items: List<ReadinessChecklistItem> = emptyList(),
     val selectedCategory: ChecklistCategory? = null,
     val completedCount: Int = 0,
-    val totalCount: Int = 0
-)
+    val totalCount: Int = 0,
+    val pillarProgress: List<PillarProgress> = emptyList()
+) {
+    val progressPercent: Int
+        get() = if (totalCount == 0) 0 else ((completedCount.toFloat() / totalCount.toFloat()) * 100f).toInt()
+}
 
 class ChecklistViewModel(
     private val repository: FoodPrepRepository
@@ -30,11 +43,20 @@ class ChecklistViewModel(
         repository.observeChecklistItems(),
         selectedCategory
     ) { allItems, category ->
+        val pillars = ChecklistCategory.entries.map { cat ->
+            val group = allItems.filter { it.category == cat }
+            PillarProgress(
+                category = cat,
+                completed = group.count { it.isCompleted },
+                total = group.size
+            )
+        }
         ChecklistUiState(
             items = if (category == null) allItems else allItems.filter { it.category == category },
             selectedCategory = category,
             completedCount = allItems.count { it.isCompleted },
-            totalCount = allItems.size
+            totalCount = allItems.size,
+            pillarProgress = pillars
         )
     }.stateIn(
         scope = viewModelScope,

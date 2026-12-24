@@ -379,7 +379,11 @@ fun FoodPrepNavHost(container: AppContainer) {
                 val vm: ChecklistViewModel = viewModel(
                     factory = ChecklistViewModel.factory(container.foodPrepRepository)
                 )
-                ChecklistScreen(viewModel = vm)
+                ChecklistScreen(
+                    viewModel = vm,
+                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) },
+                    onOpenFoodDatabase = { navController.navigate(ROUTE_FOOD_DATABASE) }
+                )
             }
 
             composable(Screen.Settings.route) {
