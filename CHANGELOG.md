@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [01acce5] - 2026-12-24 12:06:37 IST
+
+- **Progression**: `fc1a660` --> `9c2fe05` --> `01acce5`
+- **Old Commit Hash**: `fc1a660` (changelog commit: `9c2fe05`)
+- **New Commit Hash**: `01acce5`
+- **Timestamp (IST)**: `2026-12-24 12:06:37 IST`
+- **Commit Message**: `test(core): add ReadinessCalculator unit tests and final report`
+
+### Progression Summary
+Added ReadinessCalculatorTest covering empty inventory, expired food exclusion, water limiting factor, and export report.
+Added FINAL_REPORT.md summarizing app identity, file counts, 9-checkpoint commit history, and honest toolchain blockers.
+Documented exact steps to build APK/AAB, capture screenshots, and push commits once Android Studio is installed.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built (source-only klog_main.cpp).
+No keylogger process was started by the assistant during this automated workflow.
+Nested Common-Template/setup/keylogger/Windows/logs/ retains local untracked .log files (449 B and 1 B) untouched.
+
+---
+
 ## [fc1a660] - 2026-12-24 12:06:18 IST
 
 - **Progression**: `0e45d08` --> `8930ca3` --> `fc1a660`
