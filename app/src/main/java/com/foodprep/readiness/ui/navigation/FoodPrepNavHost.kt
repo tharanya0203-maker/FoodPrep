@@ -201,7 +201,10 @@ fun FoodPrepNavHost(container: AppContainer) {
                     onOpenFoodDetail = { entryId ->
                         navController.navigate("food_detail/$entryId")
                     },
-                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) }
+                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) },
+                    onOpenSearchFavorites = { tab ->
+                        navController.navigate("search_favorites/${tab.name}")
+                    }
                 )
             }
 
@@ -315,33 +318,6 @@ fun FoodPrepNavHost(container: AppContainer) {
                         navController.navigate("food_detail/$entryId")
                     },
                     onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) }
-                )
-            }
-
-            composable(
-                route = ROUTE_SEARCH_FAVORITES,
-                arguments = listOf(navArgument("tab") { type = NavType.StringType })
-            ) { entry ->
-                val tabName = entry.arguments?.getString("tab")
-                val initialTab = if (tabName == SearchFavoritesTab.FAVORITES.name) {
-                    SearchFavoritesTab.FAVORITES
-                } else {
-                    SearchFavoritesTab.SEARCH
-                }
-                val vm: SearchFavoritesViewModel = viewModel(
-                    factory = SearchFavoritesViewModel.factory(container.foodPrepRepository)
-                )
-                SearchFavoritesScreen(
-                    viewModel = vm,
-                    initialTab = initialTab,
-                    onBack = { navController.popBackStack() },
-                    onOpenFoodDetail = { entryId ->
-                        navController.navigate("food_detail/$entryId")
-                    },
-                    onOpenPantryItem = { name ->
-                        pendingPantryFilter = PantryFilterRequest(query = name)
-                        navigateTab(Screen.Pantry)
-                    }
                 )
             }
 
