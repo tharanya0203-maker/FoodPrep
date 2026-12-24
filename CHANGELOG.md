@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [e83fe4a] - 2026-12-24 14:33:48 IST
+
+- **Progression**: `022fa57` --> `e4a453e` --> `e83fe4a`
+- **Old Commit Hash**: `022fa57` (changelog commit: `e4a453e`)
+- **New Commit Hash**: `e83fe4a`
+- **Timestamp (IST)**: `2026-12-24 14:33:48 IST`
+- **Commit Message**: `fix(nav): restore DashboardSearch callback and remove duplicate ROUTE_SEARCH_FAVORITES`
+
+### Progression Summary
+Restored onOpenSearchFavorites on DashboardScreen inside FoodPrepNavHost.kt.
+Removed duplicate ROUTE_SEARCH_FAVORITES composable block so all 12 navigation routes are unique.
+Triggered fresh CI run for JUnit tests and signed release APK build.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built.
+No keylogger process was started.
+
+---
+
 ## [022fa57] - 2026-12-24 14:33:02 IST
 
 - **Progression**: `b40f125` --> `6498778` --> `022fa57`
