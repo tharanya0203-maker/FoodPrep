@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [022fa57] - 2026-12-24 14:33:02 IST
+
+- **Progression**: `b40f125` --> `6498778` --> `022fa57`
+- **Old Commit Hash**: `b40f125` (changelog commit: `6498778`)
+- **New Commit Hash**: `022fa57`
+- **Timestamp (IST)**: `2026-12-24 14:33:02 IST`
+- **Commit Message**: `fix(nav): remove accidental onOpenSearchFavorites argument on CategoryDetailScreen`
+
+### Progression Summary
+Fixed the sole Kotlin compilation error caught by GitHub Actions (run 51550911414).
+Removed an accidental duplicate onOpenSearchFavorites argument passed to CategoryDetailScreen in FoodPrepNavHost.kt.
+Re-triggered automated JUnit tests and signed release APK build.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built.
+No keylogger process was started.
+
+---
+
 ## [b40f125] - 2026-12-24 14:30:23 IST
 
 - **Progression**: `56f5312` --> `b73726f` --> `b40f125`
