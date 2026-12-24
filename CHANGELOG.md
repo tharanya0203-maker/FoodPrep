@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c41f713] - 2026-12-24 13:00:35 IST
+
+- **Progression**: `fc1982a` --> `66f2217` --> `c41f713`
+- **Old Commit Hash**: `fc1982a` (changelog commit: `66f2217`)
+- **New Commit Hash**: `c41f713`
+- **Timestamp (IST)**: `2026-12-24 13:00:35 IST`
+- **Commit Message**: `feat(details): add full-page FoodDetailScreen, FoodSafetyScreen, and exact entry linking`
+
+### Progression Summary
+Built full-page FoodDetailScreen showing overview, storage, shelf-life conditions, prep steps, equipment, allergens, and dietary chips.
+Created FoodSafetyGuides and FoodSafetyScreen covering Hygiene, Contamination, Allergens, Power Outages, Meal Prep, and Food Storage.
+Added observeById DAO query and findBestMatchFor helper so every catalog, category, home, and pantry food opens its exact detail page.
+Wired food_detail and food_safety routes plus prominent Food Safety & Prep Hub cards across Home and Categories.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built (source-only klog_main.cpp).
+No keylogger process was started by the assistant during Step 6.
+
+---
+
 ## [fc1982a] - 2026-12-24 12:51:09 IST
 
 - **Progression**: `5b3bdf7` --> `08e2589` --> `fc1982a`
