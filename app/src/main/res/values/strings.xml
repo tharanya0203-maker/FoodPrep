@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">FoodPrep</string>
+    <string name="app_subtitle">Emergency Food Preparation &amp; Readiness</string>
+    <string name="expiry_channel_name">Expiry Alerts</string>
+    <string name="expiry_channel_description">Reminders for emergency food items nearing expiration or water rotation dates.</string>
+</resources>
