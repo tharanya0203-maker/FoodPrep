@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [35dd753] - 2026-12-24 14:22:42 IST
+
+- **Progression**: `013d45c` --> `3c9ee50` --> `35dd753`
+- **Old Commit Hash**: `013d45c` (changelog commit: `3c9ee50`)
+- **New Commit Hash**: `35dd753`
+- **Timestamp (IST)**: `2026-12-24 14:22:42 IST`
+- **Commit Message**: `build(release): add signed APK workflow, local build script, and comprehensive README`
+
+### Progression Summary
+Updated README.md with complete feature overview, Room v4 schema, APK build/WhatsApp install guide, and Chrome explanation.
+Added keystore.properties signing configuration in app/build.gradle.kts for signed release APK builds.
+Added .github/workflows/build-apk.yml to run unit tests, sign, verify with apksigner, and upload foodprep-release-apk artifact.
+Added apk/BUILD_SIGNED_APK.ps1 local Windows build helper; passed all 4 static, catalog, compile-safety, and integration checks.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built (source-only klog_main.cpp).
+No keylogger process was started by the assistant during this release setup.
+
+---
+
 ## [013d45c] - 2026-12-24 13:20:56 IST
 
 - **Progression**: `ea741aa` --> `13e34e5` --> `013d45c`
