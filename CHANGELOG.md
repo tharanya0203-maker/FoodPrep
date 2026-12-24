@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ce25976] - 2026-12-24 12:06:13 IST
+
+- **Progression**: `d654a0e` --> `abcabe5` --> `ce25976`
+- **Old Commit Hash**: `d654a0e` (changelog commit: `abcabe5`)
+- **New Commit Hash**: `ce25976`
+- **Timestamp (IST)**: `2026-12-24 12:06:13 IST`
+- **Commit Message**: `feat(domain): add models, repository contracts, and readiness calculator`
+
+### Progression Summary
+Implemented pure Kotlin domain models for food items, water reserves, checklists, household settings, and summaries.
+Defined FoodPrepRepository and SettingsRepository interfaces separating business logic from Android frameworks.
+Built ReadinessCalculator with weighted scoring, survival-day limiting factor logic, and export report builder.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built (source-only klog_main.cpp).
+No keylogger process was started by the assistant during this automated workflow.
+Nested Common-Template/setup/keylogger/Windows/logs/ retains local untracked .log files (449 B and 1 B) untouched.
+
+---
+
 ## [d654a0e] - 2026-12-24 12:06:12 IST
 
 - **Progression**: `57380ed` --> `f4a53c2` --> `d654a0e`
