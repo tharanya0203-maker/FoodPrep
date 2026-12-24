@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ea741aa] - 2026-12-24 13:15:27 IST
+
+- **Progression**: `d4d0a7e` --> `70beab6` --> `ea741aa`
+- **Old Commit Hash**: `d4d0a7e` (changelog commit: `70beab6`)
+- **New Commit Hash**: `ea741aa`
+- **Timestamp (IST)**: `2026-12-24 13:15:27 IST`
+- **Commit Message**: `feat(checklist): upgrade 5-pillar emergency readiness checklist, progress tracking, and planning guide`
+
+### Progression Summary
+Updated ChecklistCategory to the 5 core pillars (Drinking Water, Food Supplies, Storage, Cooking Equipment, Dietary Needs) with legacy migration.
+Expanded SeedData to 20 practical emergency readiness tasks persisted locally in Room SQLite.
+Upgraded ChecklistScreen with overall and per-pillar completion percentages, category planning tips, and expandable 3/7/14-day planning guide.
+Linked Safety Hub and Food Guide directly from ChecklistScreen and updated ReadinessCalculatorTest.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built (source-only klog_main.cpp).
+No keylogger process was started by the assistant during Step 8.
+
+---
+
 ## [d4d0a7e] - 2026-12-24 13:07:45 IST
 
 - **Progression**: `c41f713` --> `5177742` --> `d4d0a7e`
