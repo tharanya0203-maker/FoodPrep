@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d4d0a7e] - 2026-12-24 13:07:45 IST
+
+- **Progression**: `c41f713` --> `5177742` --> `d4d0a7e`
+- **Old Commit Hash**: `c41f713` (changelog commit: `5177742`)
+- **New Commit Hash**: `d4d0a7e`
+- **Timestamp (IST)**: `2026-12-24 13:07:45 IST`
+- **Commit Message**: `feat(search): implement instant keyword search and Room-persisted favorites`
+
+### Progression Summary
+Added Room favorite_catalog_entries table (v3-to-v4 migration) and FavoriteCatalogDao for persistent offline favorites.
+Built SearchFavoritesScreen with instant search across names, categories, allergens, dietary tags, and keywords plus quick chips.
+Added persistent heart toggles across FoodDetailScreen, FoodDatabaseScreen, CategoryDetailScreen, and SearchFavoritesScreen.
+Wired Home Dashboard favorites icon and View all button straight to SearchFavoritesScreen.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built (source-only klog_main.cpp).
+No keylogger process was started by the assistant during Step 7.
+
+---
+
 ## [c41f713] - 2026-12-24 13:00:35 IST
 
 - **Progression**: `fc1982a` --> `66f2217` --> `c41f713`
