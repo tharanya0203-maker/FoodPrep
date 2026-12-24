@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [56f5312] - 2026-12-24 14:28:00 IST
+
+- **Progression**: `35dd753` --> `84f20a1` --> `56f5312`
+- **Old Commit Hash**: `35dd753` (changelog commit: `84f20a1`)
+- **New Commit Hash**: `56f5312`
+- **Timestamp (IST)**: `2026-12-24 14:28:00 IST`
+- **Commit Message**: `fix(ci): pin ksp.useKSP2=false, install SDK 35, and emit compiler diagnostics`
+
+### Progression Summary
+Added ksp.useKSP2=false to gradle.properties for Room 2.6.1 and KSP 2.0.21 compatibility.
+Updated build-apk.yml to use setup-java@v5, explicitly ensure Android SDK Platform 35 and Build-Tools 35.0.0, and capture Gradle diagnostics.
+Investigated first CI failure on run 51549727325 and re-triggered automated signed APK build.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built (source-only klog_main.cpp).
+No keylogger process was started during CI diagnostics.
+
+---
+
 ## [35dd753] - 2026-12-24 14:22:42 IST
 
 - **Progression**: `013d45c` --> `3c9ee50` --> `35dd753`
