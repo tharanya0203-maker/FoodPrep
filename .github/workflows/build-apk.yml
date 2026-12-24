@@ -1,0 +1,79 @@
+name: Build Signed Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Prepare release signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > foodprep-release.jks
+            STORE_PW="$KEYSTORE_PASSWORD"
+            ALIAS="$KEY_ALIAS"
+            KEY_PW="$KEY_PASSWORD"
+          else
+            STORE_PW="foodprep-ci-temp-store"
+            ALIAS="foodprep"
+            KEY_PW="foodprep-ci-temp-key"
+            keytool -genkeypair -v \
+              -keystore foodprep-release.jks \
+              -storetype JKS \
+              -keyalg RSA -keysize 2048 \
+              -validity 3650 \
+              -alias "$ALIAS" \
+              -storepass "$STORE_PW" \
+              -keypass "$KEY_PW" \
+              -dname "CN=FoodPrep, OU=Readiness, O=FoodPrep, L=Local, ST=NA, C=IN"
+          fi
+          cat <<EOF > keystore.properties
+          storeFile=foodprep-release.jks
+          storePassword=$STORE_PW
+          keyAlias=$ALIAS
+          keyPassword=$KEY_PW
+          EOF
+
+      - name: Build signed release APK
+        run: gradle assembleRelease --stacktrace
+
+      - name: Verify APK signature & package output
+        run: |
+          mkdir -p apk-output
+          cp app/build/outputs/apk/release/app-release.apk apk-output/foodprep-1.0.0-release.apk
+          ls -lh apk-output/foodprep-1.0.0-release.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose apk-output/foodprep-1.0.0-release.apk
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: foodprep-release-apk
+          path: apk-output/foodprep-1.0.0-release.apk
+          if-no-files-found: error
