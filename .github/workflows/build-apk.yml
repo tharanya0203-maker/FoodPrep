@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -24,8 +24,24 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Ensure Android SDK Platform 35 is installed
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || true
+          fi
+
       - name: Run unit tests
-        run: gradle testDebugUnitTest --stacktrace
+        id: tests
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest --no-daemon 2>&1 | tee test-output.log || {
+            echo "=== COMPILER / TEST ERRORS ==="
+            grep -E "(^e: |FAILURE:|> |Caused by:|Exception|Unresolved|mismatch|FAILED|error:)" test-output.log | head -n 25 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          }
 
       - name: Prepare release signing keystore
         env:
@@ -61,7 +77,14 @@ jobs:
           EOF
 
       - name: Build signed release APK
-        run: gradle assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon 2>&1 | tee build-output.log || {
+            grep -E "(^e: |FAILURE:|> |Caused by:|Exception|FAILED|error:)" build-output.log | head -n 25 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          }
 
       - name: Verify APK signature & package output
         run: |
