@@ -4,6 +4,24 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [b40f125] - 2026-12-24 14:30:23 IST
+
+- **Progression**: `56f5312` --> `b73726f` --> `b40f125`
+- **Old Commit Hash**: `56f5312` (changelog commit: `b73726f`)
+- **New Commit Hash**: `b40f125`
+- **Timestamp (IST)**: `2026-12-24 14:30:23 IST`
+- **Commit Message**: `fix(ci): filter compiler error lines without task header noise`
+
+### Progression Summary
+Refined build-apk.yml diagnostic filter to exclude '> Task' lines so actual compiler errors appear in annotations.
+Triggered fresh CI run to inspect the exact unit-test/compile failure.
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built.
+No keylogger process was started.
+
+---
+
 ## [56f5312] - 2026-12-24 14:28:00 IST
 
 - **Progression**: `35dd753` --> `84f20a1` --> `56f5312`
