@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
@@ -71,7 +72,8 @@ import java.time.format.DateTimeFormatter
 fun PantryScreen(
     viewModel: PantryViewModel,
     pendingFilterRequest: PantryFilterRequest? = null,
-    onConsumeFilterRequest: () -> Unit = {}
+    onConsumeFilterRequest: () -> Unit = {},
+    onOpenFoodDetail: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showEditor by remember { mutableStateOf(false) }
@@ -244,6 +246,10 @@ fun PantryScreen(
                                     editingItem = item
                                     showEditor = true
                                 },
+                                onViewDetails = {
+                                    viewModel.matchCatalogId(item)?.let { onOpenFoodDetail(it) }
+                                },
+                                hasGuide = viewModel.matchCatalogId(item) != null,
                                 onToggleFavorite = { viewModel.toggleFavorite(item) },
                                 onIncrement = { viewModel.adjustQuantity(item.id, 1.0) },
                                 onDecrement = { viewModel.adjustQuantity(item.id, -1.0) },
@@ -286,6 +292,8 @@ private fun FoodItemCard(
     item: FoodItem,
     warningWindowDays: Int,
     onEdit: () -> Unit,
+    onViewDetails: () -> Unit,
+    hasGuide: Boolean,
     onToggleFavorite: () -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
@@ -335,6 +343,19 @@ private fun FoodItemCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
+                        if (hasGuide) {
+                            IconButton(
+                                onClick = onViewDetails,
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Info,
+                                    contentDescription = "Open food details and safety guide",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = onToggleFavorite,
                             modifier = Modifier.size(30.dp)

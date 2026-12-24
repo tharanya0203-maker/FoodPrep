@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WaterDrop
@@ -147,7 +148,9 @@ fun DashboardScreen(
     onNavigateToSettings: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenCategoryDetail: (PrepCategory) -> Unit,
-    onOpenFoodDatabase: () -> Unit
+    onOpenFoodDatabase: () -> Unit,
+    onOpenFoodDetail: (String) -> Unit,
+    onOpenFoodSafety: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var expandedGuidelineId by remember { mutableStateOf<String?>(PreparationGuidelines.first().id) }
@@ -270,7 +273,12 @@ fun DashboardScreen(
                             warningDays = settings.expiryWarningDays,
                             onToggleFavorite = viewModel::toggleFavorite,
                             onOpenItem = { item ->
-                                onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                                val matchId = viewModel.matchCatalogId(item)
+                                if (matchId != null) {
+                                    onOpenFoodDetail(matchId)
+                                } else {
+                                    onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                                }
                             },
                             onViewAll = {
                                 onOpenPantryWithFilter(PantryFilterRequest(query = uiState.searchQuery))
@@ -422,7 +430,12 @@ fun DashboardScreen(
                                 warningDays = settings.expiryWarningDays,
                                 onToggleFavorite = { viewModel.toggleFavorite(item) },
                                 onClick = {
-                                    onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                                    val matchId = viewModel.matchCatalogId(item)
+                                    if (matchId != null) {
+                                        onOpenFoodDetail(matchId)
+                                    } else {
+                                        onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                                    }
                                 }
                             )
                         }
@@ -480,7 +493,12 @@ fun DashboardScreen(
                     favorites = uiState.favoriteItems,
                     onToggleFavorite = viewModel::toggleFavorite,
                     onOpenFavorite = { item ->
-                        onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                        val matchId = viewModel.matchCatalogId(item)
+                        if (matchId != null) {
+                            onOpenFoodDetail(matchId)
+                        } else {
+                            onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                        }
                     },
                     onBrowsePantry = { onOpenPantryWithFilter(PantryFilterRequest()) }
                 )
@@ -531,6 +549,55 @@ fun DashboardScreen(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = "Open food database",
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenFoodSafety),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.secondary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Security,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondary
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Food Safety & Prep Hub",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = "Hygiene, contamination, allergens, power outages & meal prep guides",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "Open food safety hub",
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                 }

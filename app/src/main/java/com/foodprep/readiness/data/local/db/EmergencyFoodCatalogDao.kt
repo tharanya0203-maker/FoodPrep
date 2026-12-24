@@ -14,6 +14,9 @@ interface EmergencyFoodCatalogDao {
     @Query("SELECT * FROM emergency_food_catalog WHERE prepCategoryId = :prepCategoryId ORDER BY name ASC")
     fun observeByCategory(prepCategoryId: String): Flow<List<EmergencyFoodEntryEntity>>
 
+    @Query("SELECT * FROM emergency_food_catalog WHERE id = :id LIMIT 1")
+    fun observeById(id: String): Flow<EmergencyFoodEntryEntity?>
+
     @Query("SELECT COUNT(*) FROM emergency_food_catalog")
     suspend fun count(): Int
 

@@ -3,10 +3,12 @@ package com.foodprep.readiness.ui.pantry
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.foodprep.readiness.domain.model.EmergencyFoodEntry
 import com.foodprep.readiness.domain.model.ExpiryStatus
 import com.foodprep.readiness.domain.model.FoodCategory
 import com.foodprep.readiness.domain.model.FoodItem
 import com.foodprep.readiness.domain.model.HouseholdSettings
+import com.foodprep.readiness.domain.model.findBestMatchFor
 import com.foodprep.readiness.domain.repository.FoodPrepRepository
 import com.foodprep.readiness.domain.repository.SettingsRepository
 import java.time.LocalDate
@@ -44,7 +46,8 @@ data class PantryUiState(
     val selectedCategory: FoodCategory? = null,
     val sortOrder: PantrySortOrder = PantrySortOrder.EXPIRY_SOONEST,
     val settings: HouseholdSettings = HouseholdSettings(),
-    val totalCalories: Long = 0L
+    val totalCalories: Long = 0L,
+    val catalogEntries: List<EmergencyFoodEntry> = emptyList()
 )
 
 class PantryViewModel(
@@ -62,8 +65,12 @@ class PantryViewModel(
         settingsRepository.observeSettings(),
         searchQuery,
         expiryFilter,
-        combine(selectedCategory, sortOrder) { cat, sort -> cat to sort }
-    ) { allItems, settings, query, expFilter, (category, sort) ->
+        combine(
+            selectedCategory,
+            sortOrder,
+            repository.observeEmergencyCatalog()
+        ) { cat, sort, catalog -> Triple(cat, sort, catalog) }
+    ) { allItems, settings, query, expFilter, (category, sort, catalog) ->
         val today = LocalDate.now()
         val trimmed = query.trim().lowercase()
 
@@ -100,7 +107,8 @@ class PantryViewModel(
             selectedCategory = category,
             sortOrder = sort,
             settings = settings,
-            totalCalories = sorted.sumOf { it.totalCalories }
+            totalCalories = sorted.sumOf { it.totalCalories },
+            catalogEntries = catalog
         )
     }.stateIn(
         scope = viewModelScope,
@@ -153,6 +161,9 @@ class PantryViewModel(
             repository.deleteFoodItem(id)
         }
     }
+
+    fun matchCatalogId(item: FoodItem): String? =
+        uiState.value.catalogEntries.findBestMatchFor(item)?.id
 
     companion object {
         fun factory(

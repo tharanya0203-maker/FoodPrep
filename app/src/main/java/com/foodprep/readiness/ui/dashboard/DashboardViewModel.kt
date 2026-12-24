@@ -3,10 +3,12 @@ package com.foodprep.readiness.ui.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.foodprep.readiness.domain.model.EmergencyFoodEntry
 import com.foodprep.readiness.domain.model.FoodCategory
 import com.foodprep.readiness.domain.model.FoodItem
 import com.foodprep.readiness.domain.model.HouseholdSettings
 import com.foodprep.readiness.domain.model.ReadinessSummary
+import com.foodprep.readiness.domain.model.findBestMatchFor
 import com.foodprep.readiness.domain.repository.FoodPrepRepository
 import com.foodprep.readiness.domain.repository.SettingsRepository
 import com.foodprep.readiness.domain.usecase.ReadinessCalculator
@@ -25,6 +27,7 @@ data class DashboardUiState(
     val featuredItems: List<FoodItem> = emptyList(),
     val favoriteItems: List<FoodItem> = emptyList(),
     val categoryCounts: Map<FoodCategory, Int> = emptyMap(),
+    val catalogEntries: List<EmergencyFoodEntry> = emptyList(),
     val isLoading: Boolean = true
 )
 
@@ -41,8 +44,8 @@ class DashboardViewModel(
         foodPrepRepository.observeWaterEntries(),
         foodPrepRepository.observeChecklistItems(),
         settingsRepository.observeSettings(),
-        searchQuery
-    ) { foodItems, waterEntries, checklistItems, settings, query ->
+        combine(searchQuery, foodPrepRepository.observeEmergencyCatalog()) { q, catalog -> q to catalog }
+    ) { foodItems, waterEntries, checklistItems, settings, (query, catalog) ->
         val trimmed = query.trim().lowercase()
         val matching = if (trimmed.isEmpty()) {
             emptyList()
@@ -80,6 +83,7 @@ class DashboardViewModel(
             featuredItems = featured,
             favoriteItems = favorites,
             categoryCounts = counts,
+            catalogEntries = catalog,
             isLoading = false
         )
     }.stateIn(
@@ -101,6 +105,9 @@ class DashboardViewModel(
             foodPrepRepository.setFoodFavorite(item.id, !item.isFavorite)
         }
     }
+
+    fun matchCatalogId(item: FoodItem): String? =
+        uiState.value.catalogEntries.findBestMatchFor(item)?.id
 
     companion object {
         fun factory(

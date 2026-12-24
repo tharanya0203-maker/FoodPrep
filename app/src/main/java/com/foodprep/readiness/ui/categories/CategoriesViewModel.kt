@@ -3,12 +3,14 @@ package com.foodprep.readiness.ui.categories
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.foodprep.readiness.domain.model.EmergencyFoodEntry
 import com.foodprep.readiness.domain.model.FoodItem
 import com.foodprep.readiness.domain.model.HouseholdSettings
 import com.foodprep.readiness.domain.model.PrepCategory
 import com.foodprep.readiness.domain.model.ReadinessChecklistItem
 import com.foodprep.readiness.domain.model.ReadinessSummary
 import com.foodprep.readiness.domain.model.WaterEntry
+import com.foodprep.readiness.domain.model.findBestMatchFor
 import com.foodprep.readiness.domain.repository.FoodPrepRepository
 import com.foodprep.readiness.domain.repository.SettingsRepository
 import com.foodprep.readiness.domain.usecase.ReadinessCalculator
@@ -22,12 +24,16 @@ data class CategoriesUiState(
     val foodItems: List<FoodItem> = emptyList(),
     val waterEntries: List<WaterEntry> = emptyList(),
     val checklistItems: List<ReadinessChecklistItem> = emptyList(),
+    val catalogEntries: List<EmergencyFoodEntry> = emptyList(),
     val settings: HouseholdSettings = HouseholdSettings(),
     val summary: ReadinessSummary? = null
 ) {
     fun foodItemsFor(category: PrepCategory): List<FoodItem> =
         if (category.matchingFoodCategories.isEmpty()) emptyList()
         else foodItems.filter { it.category in category.matchingFoodCategories }
+
+    fun catalogEntriesFor(category: PrepCategory): List<EmergencyFoodEntry> =
+        catalogEntries.filter { it.prepCategory == category }
 
     fun liveCountLabel(category: PrepCategory): String = when (category) {
         PrepCategory.DRINKING_WATER -> {
@@ -57,12 +63,14 @@ class CategoriesViewModel(
         foodPrepRepository.observeFoodItems(),
         foodPrepRepository.observeWaterEntries(),
         foodPrepRepository.observeChecklistItems(),
-        settingsRepository.observeSettings()
-    ) { foodItems, waterEntries, checklistItems, settings ->
+        settingsRepository.observeSettings(),
+        foodPrepRepository.observeEmergencyCatalog()
+    ) { foodItems, waterEntries, checklistItems, settings, catalog ->
         CategoriesUiState(
             foodItems = foodItems,
             waterEntries = waterEntries,
             checklistItems = checklistItems,
+            catalogEntries = catalog,
             settings = settings,
             summary = calculator.calculate(foodItems, waterEntries, checklistItems, settings)
         )
@@ -83,6 +91,9 @@ class CategoriesViewModel(
             foodPrepRepository.setChecklistCompleted(item.id, !item.isCompleted)
         }
     }
+
+    fun matchCatalogId(item: FoodItem): String? =
+        uiState.value.catalogEntries.findBestMatchFor(item)?.id
 
     companion object {
         fun factory(

@@ -42,6 +42,7 @@ import com.foodprep.readiness.ui.categories.CategoriesViewModel
 import com.foodprep.readiness.ui.categories.CategoryDetailScreen
 import com.foodprep.readiness.ui.catalog.FoodDatabaseScreen
 import com.foodprep.readiness.ui.catalog.FoodDatabaseViewModel
+import com.foodprep.readiness.ui.catalog.FoodDetailScreen
 import com.foodprep.readiness.ui.checklist.ChecklistScreen
 import com.foodprep.readiness.ui.checklist.ChecklistViewModel
 import com.foodprep.readiness.ui.dashboard.DashboardScreen
@@ -49,6 +50,7 @@ import com.foodprep.readiness.ui.dashboard.DashboardViewModel
 import com.foodprep.readiness.ui.pantry.PantryFilterRequest
 import com.foodprep.readiness.ui.pantry.PantryScreen
 import com.foodprep.readiness.ui.pantry.PantryViewModel
+import com.foodprep.readiness.ui.safety.FoodSafetyScreen
 import com.foodprep.readiness.ui.settings.SettingsScreen
 import com.foodprep.readiness.ui.settings.SettingsViewModel
 import com.foodprep.readiness.ui.water.WaterScreen
@@ -57,6 +59,8 @@ import com.foodprep.readiness.ui.water.WaterViewModel
 private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_CATEGORY_DETAIL = "category_detail/{categoryId}"
 private const val ROUTE_FOOD_DATABASE = "food_database"
+private const val ROUTE_FOOD_DETAIL = "food_detail/{entryId}"
+private const val ROUTE_FOOD_SAFETY = "food_safety"
 
 private fun tabIndex(route: String?): Int =
     Screen.entries.indexOfFirst { it.route == route }.takeIf { it >= 0 } ?: 0
@@ -95,7 +99,9 @@ fun FoodPrepNavHost(container: AppContainer) {
                             (screen == Screen.Dashboard && (
                                 currentRoute == ROUTE_CATEGORIES ||
                                     currentRoute == ROUTE_FOOD_DATABASE ||
-                                    currentRoute?.startsWith("category_detail/") == true
+                                    currentRoute == ROUTE_FOOD_SAFETY ||
+                                    currentRoute?.startsWith("category_detail/") == true ||
+                                    currentRoute?.startsWith("food_detail/") == true
                                 ))
                         val iconScale by animateFloatAsState(
                             targetValue = if (selected) 1.12f else 1.0f,
@@ -183,7 +189,11 @@ fun FoodPrepNavHost(container: AppContainer) {
                     onOpenCategoryDetail = { category ->
                         navController.navigate("category_detail/${category.id}")
                     },
-                    onOpenFoodDatabase = { navController.navigate(ROUTE_FOOD_DATABASE) }
+                    onOpenFoodDatabase = { navController.navigate(ROUTE_FOOD_DATABASE) },
+                    onOpenFoodDetail = { entryId ->
+                        navController.navigate("food_detail/$entryId")
+                    },
+                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) }
                 )
             }
 
@@ -193,8 +203,31 @@ fun FoodPrepNavHost(container: AppContainer) {
                 )
                 FoodDatabaseScreen(
                     viewModel = vm,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onOpenEntryDetail = { entryId ->
+                        navController.navigate("food_detail/$entryId")
+                    }
                 )
+            }
+
+            composable(
+                route = ROUTE_FOOD_DETAIL,
+                arguments = listOf(navArgument("entryId") { type = NavType.StringType })
+            ) { entry ->
+                val entryId = entry.arguments?.getString("entryId").orEmpty()
+                val vm: FoodDatabaseViewModel = viewModel(
+                    factory = FoodDatabaseViewModel.factory(container.foodPrepRepository)
+                )
+                FoodDetailScreen(
+                    entryId = entryId,
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSafetyHub = { navController.navigate(ROUTE_FOOD_SAFETY) }
+                )
+            }
+
+            composable(ROUTE_FOOD_SAFETY) {
+                FoodSafetyScreen(onBack = { navController.popBackStack() })
             }
 
             composable(ROUTE_CATEGORIES) {
@@ -242,7 +275,11 @@ fun FoodPrepNavHost(container: AppContainer) {
                     },
                     onOpenWater = { navigateTab(Screen.Water) },
                     onOpenChecklist = { navigateTab(Screen.Checklist) },
-                    onOpenSettings = { navigateTab(Screen.Settings) }
+                    onOpenSettings = { navigateTab(Screen.Settings) },
+                    onOpenFoodDetail = { entryId ->
+                        navController.navigate("food_detail/$entryId")
+                    },
+                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) }
                 )
             }
 
@@ -256,7 +293,10 @@ fun FoodPrepNavHost(container: AppContainer) {
                 PantryScreen(
                     viewModel = vm,
                     pendingFilterRequest = pendingPantryFilter,
-                    onConsumeFilterRequest = { pendingPantryFilter = null }
+                    onConsumeFilterRequest = { pendingPantryFilter = null },
+                    onOpenFoodDetail = { entryId ->
+                        navController.navigate("food_detail/$entryId")
+                    }
                 )
             }
 

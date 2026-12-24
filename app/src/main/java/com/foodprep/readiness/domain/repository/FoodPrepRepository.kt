@@ -32,4 +32,5 @@ interface FoodPrepRepository {
 
     fun observeEmergencyCatalog(): Flow<List<EmergencyFoodEntry>>
     fun observeCatalogByCategory(prepCategory: PrepCategory): Flow<List<EmergencyFoodEntry>>
+    fun observeCatalogEntry(id: String): Flow<EmergencyFoodEntry?>
 }

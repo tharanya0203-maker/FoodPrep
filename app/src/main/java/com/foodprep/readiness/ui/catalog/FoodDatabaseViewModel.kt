@@ -9,6 +9,7 @@ import com.foodprep.readiness.domain.model.PrepCategory
 import com.foodprep.readiness.domain.model.StorageLocation
 import com.foodprep.readiness.domain.repository.FoodPrepRepository
 import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,14 +33,24 @@ class FoodDatabaseViewModel(
     private val selectedCategory = MutableStateFlow<PrepCategory?>(null)
     private val noCookOnly = MutableStateFlow(false)
 
+    val allEntries: StateFlow<List<EmergencyFoodEntry>> = repository.observeEmergencyCatalog()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    fun observeEntry(entryId: String): Flow<EmergencyFoodEntry?> =
+        repository.observeCatalogEntry(entryId)
+
     val uiState: StateFlow<FoodDatabaseUiState> = combine(
-        repository.observeEmergencyCatalog(),
+        allEntries,
         searchQuery,
         selectedCategory,
         noCookOnly
-    ) { allEntries, query, category, onlyNoCook ->
+    ) { entriesList, query, category, onlyNoCook ->
         val trimmed = query.trim().lowercase()
-        val filtered = allEntries.filter { entry ->
+        val filtered = entriesList.filter { entry ->
             val matchesQuery = trimmed.isEmpty() ||
                 entry.name.lowercase().contains(trimmed) ||
                 entry.description.lowercase().contains(trimmed) ||
@@ -54,7 +65,7 @@ class FoodDatabaseViewModel(
         }
         FoodDatabaseUiState(
             entries = filtered,
-            totalCatalogCount = allEntries.size,
+            totalCatalogCount = entriesList.size,
             searchQuery = query,
             selectedCategory = category,
             noCookOnly = onlyNoCook

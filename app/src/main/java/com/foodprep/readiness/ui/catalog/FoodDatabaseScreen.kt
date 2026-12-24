@@ -37,17 +37,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +59,6 @@ import com.foodprep.readiness.ui.theme.ForestGreen
 import com.foodprep.readiness.ui.theme.FreshGreen
 import com.foodprep.readiness.ui.theme.FreshMintSoft
 import com.foodprep.readiness.ui.theme.PureWhite
-import kotlinx.coroutines.launch
 
 private val FoodCatalogCategories = listOf(
     PrepCategory.READY_TO_EAT,
@@ -77,17 +71,14 @@ private val FoodCatalogCategories = listOf(
 @Composable
 fun FoodDatabaseScreen(
     viewModel: FoodDatabaseViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenEntryDetail: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var selectedEntry by remember { mutableStateOf<EmergencyFoodEntry?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Emergency Food Database") },
@@ -227,26 +218,13 @@ fun FoodDatabaseScreen(
                         items(uiState.entries, key = { it.id }) { entry ->
                             CatalogEntryCard(
                                 entry = entry,
-                                onClick = { selectedEntry = entry }
+                                onClick = { onOpenEntryDetail(entry.id) }
                             )
                         }
                     }
                 }
             }
         }
-    }
-
-    selectedEntry?.let { entry ->
-        CatalogEntryDetailSheet(
-            entry = entry,
-            onAddToPantry = { chosen ->
-                viewModel.addEntryToPantry(chosen)
-                scope.launch {
-                    snackbarHostState.showSnackbar("Added \"${chosen.name}\" to Pantry — set kcal & printed date from label.")
-                }
-            },
-            onDismiss = { selectedEntry = null }
-        )
     }
 }
 

@@ -102,4 +102,7 @@ class FoodPrepRepositoryImpl(
 
     override fun observeCatalogByCategory(prepCategory: PrepCategory): Flow<List<EmergencyFoodEntry>> =
         catalogDao.observeByCategory(prepCategory.id).map { list -> list.map { it.toDomain() } }
+
+    override fun observeCatalogEntry(id: String): Flow<EmergencyFoodEntry?> =
+        catalogDao.observeById(id).map { it?.toDomain() }
 }
