@@ -1,11 +1,14 @@
 package com.foodprep.readiness.data.mapper
 
 import com.foodprep.readiness.data.local.db.ChecklistItemEntity
+import com.foodprep.readiness.data.local.db.EmergencyFoodEntryEntity
 import com.foodprep.readiness.data.local.db.FoodItemEntity
 import com.foodprep.readiness.data.local.db.WaterEntryEntity
 import com.foodprep.readiness.domain.model.ChecklistCategory
+import com.foodprep.readiness.domain.model.EmergencyFoodEntry
 import com.foodprep.readiness.domain.model.FoodCategory
 import com.foodprep.readiness.domain.model.FoodItem
+import com.foodprep.readiness.domain.model.PrepCategory
 import com.foodprep.readiness.domain.model.ReadinessChecklistItem
 import com.foodprep.readiness.domain.model.StorageLocation
 import com.foodprep.readiness.domain.model.WaterEntry
@@ -85,4 +88,20 @@ fun ReadinessChecklistItem.toEntity(): ChecklistItemEntity = ChecklistItemEntity
     isCompleted = isCompleted,
     isCustom = isCustom,
     priority = priority.coerceIn(1, 3)
+)
+
+fun EmergencyFoodEntryEntity.toDomain(): EmergencyFoodEntry = EmergencyFoodEntry(
+    id = id,
+    name = name,
+    prepCategory = PrepCategory.fromId(prepCategoryId),
+    pantryCategory = FoodCategory.fromName(pantryCategory),
+    description = description,
+    storageInstructions = storageInstructions,
+    shelfLifeConditions = shelfLifeConditions,
+    preparationSteps = preparationSteps,
+    equipmentNeeded = equipmentNeeded,
+    allergens = allergens,
+    dietaryTags = dietaryTags,
+    noCookReady = noCookReady,
+    sourceNote = sourceNote
 )

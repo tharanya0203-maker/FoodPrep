@@ -40,6 +40,8 @@ import com.foodprep.readiness.domain.model.PrepCategory
 import com.foodprep.readiness.ui.categories.CategoriesScreen
 import com.foodprep.readiness.ui.categories.CategoriesViewModel
 import com.foodprep.readiness.ui.categories.CategoryDetailScreen
+import com.foodprep.readiness.ui.catalog.FoodDatabaseScreen
+import com.foodprep.readiness.ui.catalog.FoodDatabaseViewModel
 import com.foodprep.readiness.ui.checklist.ChecklistScreen
 import com.foodprep.readiness.ui.checklist.ChecklistViewModel
 import com.foodprep.readiness.ui.dashboard.DashboardScreen
@@ -54,6 +56,7 @@ import com.foodprep.readiness.ui.water.WaterViewModel
 
 private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_CATEGORY_DETAIL = "category_detail/{categoryId}"
+private const val ROUTE_FOOD_DATABASE = "food_database"
 
 private fun tabIndex(route: String?): Int =
     Screen.entries.indexOfFirst { it.route == route }.takeIf { it >= 0 } ?: 0
@@ -89,7 +92,11 @@ fun FoodPrepNavHost(container: AppContainer) {
                 ) {
                     Screen.entries.forEach { screen ->
                         val selected = currentRoute == screen.route ||
-                            (screen == Screen.Dashboard && (currentRoute == ROUTE_CATEGORIES || currentRoute?.startsWith("category_detail/") == true))
+                            (screen == Screen.Dashboard && (
+                                currentRoute == ROUTE_CATEGORIES ||
+                                    currentRoute == ROUTE_FOOD_DATABASE ||
+                                    currentRoute?.startsWith("category_detail/") == true
+                                ))
                         val iconScale by animateFloatAsState(
                             targetValue = if (selected) 1.12f else 1.0f,
                             animationSpec = spring(
@@ -175,7 +182,18 @@ fun FoodPrepNavHost(container: AppContainer) {
                     onOpenCategories = { navController.navigate(ROUTE_CATEGORIES) },
                     onOpenCategoryDetail = { category ->
                         navController.navigate("category_detail/${category.id}")
-                    }
+                    },
+                    onOpenFoodDatabase = { navController.navigate(ROUTE_FOOD_DATABASE) }
+                )
+            }
+
+            composable(ROUTE_FOOD_DATABASE) {
+                val vm: FoodDatabaseViewModel = viewModel(
+                    factory = FoodDatabaseViewModel.factory(container.foodPrepRepository)
+                )
+                FoodDatabaseScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
                 )
             }
 
@@ -192,7 +210,8 @@ fun FoodPrepNavHost(container: AppContainer) {
                     onBack = { navController.popBackStack() },
                     onCategorySelected = { category ->
                         navController.navigate("category_detail/${category.id}")
-                    }
+                    },
+                    onOpenFoodDatabase = { navController.navigate(ROUTE_FOOD_DATABASE) }
                 )
             }
 

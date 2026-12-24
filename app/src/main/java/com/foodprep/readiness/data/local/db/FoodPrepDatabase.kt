@@ -15,15 +15,17 @@ import kotlinx.coroutines.launch
     entities = [
         FoodItemEntity::class,
         WaterEntryEntity::class,
-        ChecklistItemEntity::class
+        ChecklistItemEntity::class,
+        EmergencyFoodEntryEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class FoodPrepDatabase : RoomDatabase() {
     abstract fun foodItemDao(): FoodItemDao
     abstract fun waterEntryDao(): WaterEntryDao
     abstract fun checklistDao(): ChecklistDao
+    abstract fun emergencyFoodCatalogDao(): EmergencyFoodCatalogDao
 
     companion object {
         const val DATABASE_NAME = "foodprep.db"
@@ -31,6 +33,30 @@ abstract class FoodPrepDatabase : RoomDatabase() {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE food_items ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS emergency_food_catalog (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        prepCategoryId TEXT NOT NULL,
+                        pantryCategory TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        storageInstructions TEXT NOT NULL,
+                        shelfLifeConditions TEXT NOT NULL,
+                        preparationSteps TEXT NOT NULL,
+                        equipmentNeeded TEXT NOT NULL,
+                        allergens TEXT NOT NULL,
+                        dietaryTags TEXT NOT NULL,
+                        noCookReady INTEGER NOT NULL,
+                        sourceNote TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
             }
         }
 
@@ -50,7 +76,7 @@ abstract class FoodPrepDatabase : RoomDatabase() {
                 FoodPrepDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
@@ -58,6 +84,16 @@ abstract class FoodPrepDatabase : RoomDatabase() {
                             database.foodItemDao().insertAll(SeedData.starterFoodItems())
                             database.waterEntryDao().insertAll(SeedData.starterWaterEntries())
                             database.checklistDao().insertAll(SeedData.starterChecklistItems())
+                            database.emergencyFoodCatalogDao().insertAll(EmergencyFoodCatalogSeed.entries)
+                        }
+                    }
+
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        super.onOpen(db)
+                        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                            if (database.emergencyFoodCatalogDao().count() < EmergencyFoodCatalogSeed.entries.size) {
+                                database.emergencyFoodCatalogDao().insertAll(EmergencyFoodCatalogSeed.entries)
+                            }
                         }
                     }
                 })

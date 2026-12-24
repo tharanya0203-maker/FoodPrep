@@ -1,6 +1,8 @@
 package com.foodprep.readiness.domain.repository
 
+import com.foodprep.readiness.domain.model.EmergencyFoodEntry
 import com.foodprep.readiness.domain.model.FoodItem
+import com.foodprep.readiness.domain.model.PrepCategory
 import com.foodprep.readiness.domain.model.ReadinessChecklistItem
 import com.foodprep.readiness.domain.model.WaterEntry
 import kotlinx.coroutines.flow.Flow
@@ -27,4 +29,7 @@ interface FoodPrepRepository {
 
     suspend fun clearAllInventory()
     suspend fun restoreStarterData()
+
+    fun observeEmergencyCatalog(): Flow<List<EmergencyFoodEntry>>
+    fun observeCatalogByCategory(prepCategory: PrepCategory): Flow<List<EmergencyFoodEntry>>
 }

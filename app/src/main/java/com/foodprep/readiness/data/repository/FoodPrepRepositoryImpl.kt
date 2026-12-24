@@ -5,7 +5,9 @@ import com.foodprep.readiness.data.local.db.FoodPrepDatabase
 import com.foodprep.readiness.data.local.db.SeedData
 import com.foodprep.readiness.data.mapper.toDomain
 import com.foodprep.readiness.data.mapper.toEntity
+import com.foodprep.readiness.domain.model.EmergencyFoodEntry
 import com.foodprep.readiness.domain.model.FoodItem
+import com.foodprep.readiness.domain.model.PrepCategory
 import com.foodprep.readiness.domain.model.ReadinessChecklistItem
 import com.foodprep.readiness.domain.model.WaterEntry
 import com.foodprep.readiness.domain.repository.FoodPrepRepository
@@ -19,6 +21,7 @@ class FoodPrepRepositoryImpl(
     private val foodDao = database.foodItemDao()
     private val waterDao = database.waterEntryDao()
     private val checklistDao = database.checklistDao()
+    private val catalogDao = database.emergencyFoodCatalogDao()
 
     override fun observeFoodItems(): Flow<List<FoodItem>> =
         foodDao.observeAll().map { list -> list.map { it.toDomain() } }
@@ -93,4 +96,10 @@ class FoodPrepRepositoryImpl(
             checklistDao.insertAll(SeedData.starterChecklistItems())
         }
     }
+
+    override fun observeEmergencyCatalog(): Flow<List<EmergencyFoodEntry>> =
+        catalogDao.observeAll().map { list -> list.map { it.toDomain() } }
+
+    override fun observeCatalogByCategory(prepCategory: PrepCategory): Flow<List<EmergencyFoodEntry>> =
+        catalogDao.observeByCategory(prepCategory.id).map { list -> list.map { it.toDomain() } }
 }
