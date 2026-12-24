@@ -64,10 +64,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.foodprep.readiness.domain.model.FoodCategory
 import com.foodprep.readiness.domain.model.FoodItem
+import com.foodprep.readiness.domain.model.PrepCategory
 import com.foodprep.readiness.domain.model.ReadinessSummary
 import com.foodprep.readiness.domain.usecase.ReadinessCalculator
+import com.foodprep.readiness.ui.categories.visual
 import com.foodprep.readiness.ui.components.ExpiryStatusBadge
 import com.foodprep.readiness.ui.components.FoodCategoryIllustration
 import com.foodprep.readiness.ui.components.FoodPrepHeroIllustration
@@ -143,7 +144,9 @@ fun DashboardScreen(
     onOpenPantryWithFilter: (PantryFilterRequest) -> Unit,
     onNavigateToWater: () -> Unit,
     onNavigateToChecklist: () -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    onOpenCategories: () -> Unit,
+    onOpenCategoryDetail: (PrepCategory) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var expandedGuidelineId by remember { mutableStateOf<String?>(PreparationGuidelines.first().id) }
@@ -426,26 +429,34 @@ fun DashboardScreen(
                 }
             }
 
-            // 6. Food Categories
+            // 6. Food Categories (8 exact preparedness pillars)
             item {
                 SectionHeader(
                     title = "Food Categories",
-                    actionLabel = "Explore",
-                    onAction = { onOpenPantryWithFilter(PantryFilterRequest()) }
+                    actionLabel = "See all 8",
+                    onAction = onOpenCategories
                 )
             }
             item {
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(vertical = 2.dp)
                 ) {
-                    items(FoodCategory.entries) { category ->
-                        CategoryTile(
-                            category = category,
-                            itemCount = uiState.categoryCounts[category] ?: 0,
-                            onClick = {
-                                onOpenPantryWithFilter(PantryFilterRequest(category = category))
+                    items(PrepCategory.entries, key = { it.id }) { prepCategory ->
+                        val countText = when (prepCategory) {
+                            PrepCategory.DRINKING_WATER -> ReadinessCalculator.formatVolume(summary.totalWaterLiters, settings.unitSystem)
+                            PrepCategory.BASIC_SUPPLIES -> "${summary.totalChecklistCount} tasks"
+                            PrepCategory.FOOD_STORAGE -> "Storage tips"
+                            PrepCategory.MEAL_PLANNING -> "${settings.targetDays}d plan"
+                            else -> {
+                                val count = prepCategory.matchingFoodCategories.sumOf { uiState.categoryCounts[it] ?: 0 }
+                                "$count item${if (count == 1) "" else "s"}"
                             }
+                        }
+                        PrepCategoryPreviewCard(
+                            category = prepCategory,
+                            badgeText = countText,
+                            onClick = { onOpenCategoryDetail(prepCategory) }
                         )
                     }
                 }
@@ -838,38 +849,72 @@ private fun FeaturedFoodCard(
 }
 
 @Composable
-private fun CategoryTile(
-    category: FoodCategory,
-    itemCount: Int,
+private fun PrepCategoryPreviewCard(
+    category: PrepCategory,
+    badgeText: String,
     onClick: () -> Unit
 ) {
+    val visual = category.visual()
     Card(
         modifier = Modifier
-            .width(104.dp)
+            .width(166.dp)
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = MaterialTheme.shapes.medium
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = MaterialTheme.shapes.large
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            FoodCategoryIllustration(category = category, size = 48.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(visual.container),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = visual.icon,
+                        contentDescription = null,
+                        tint = visual.tint,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = 1
+                    )
+                }
+            }
             Text(
-                text = category.displayName.substringBefore(" &").substringBefore(" /"),
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
+                text = category.title,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "$itemCount item${if (itemCount == 1) "" else "s"}",
+                text = category.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

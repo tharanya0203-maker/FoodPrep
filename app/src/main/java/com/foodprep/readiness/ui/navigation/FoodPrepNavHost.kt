@@ -29,11 +29,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.foodprep.readiness.di.AppContainer
+import com.foodprep.readiness.domain.model.PrepCategory
+import com.foodprep.readiness.ui.categories.CategoriesScreen
+import com.foodprep.readiness.ui.categories.CategoriesViewModel
+import com.foodprep.readiness.ui.categories.CategoryDetailScreen
 import com.foodprep.readiness.ui.checklist.ChecklistScreen
 import com.foodprep.readiness.ui.checklist.ChecklistViewModel
 import com.foodprep.readiness.ui.dashboard.DashboardScreen
@@ -45,6 +51,9 @@ import com.foodprep.readiness.ui.settings.SettingsScreen
 import com.foodprep.readiness.ui.settings.SettingsViewModel
 import com.foodprep.readiness.ui.water.WaterScreen
 import com.foodprep.readiness.ui.water.WaterViewModel
+
+private const val ROUTE_CATEGORIES = "categories"
+private const val ROUTE_CATEGORY_DETAIL = "category_detail/{categoryId}"
 
 private fun tabIndex(route: String?): Int =
     Screen.entries.indexOfFirst { it.route == route }.takeIf { it >= 0 } ?: 0
@@ -79,7 +88,8 @@ fun FoodPrepNavHost(container: AppContainer) {
                     tonalElevation = 0.dp
                 ) {
                     Screen.entries.forEach { screen ->
-                        val selected = currentRoute == screen.route
+                        val selected = currentRoute == screen.route ||
+                            (screen == Screen.Dashboard && (currentRoute == ROUTE_CATEGORIES || currentRoute?.startsWith("category_detail/") == true))
                         val iconScale by animateFloatAsState(
                             targetValue = if (selected) 1.12f else 1.0f,
                             animationSpec = spring(
@@ -161,7 +171,59 @@ fun FoodPrepNavHost(container: AppContainer) {
                     },
                     onNavigateToWater = { navigateTab(Screen.Water) },
                     onNavigateToChecklist = { navigateTab(Screen.Checklist) },
-                    onNavigateToSettings = { navigateTab(Screen.Settings) }
+                    onNavigateToSettings = { navigateTab(Screen.Settings) },
+                    onOpenCategories = { navController.navigate(ROUTE_CATEGORIES) },
+                    onOpenCategoryDetail = { category ->
+                        navController.navigate("category_detail/${category.id}")
+                    }
+                )
+            }
+
+            composable(ROUTE_CATEGORIES) {
+                val vm: CategoriesViewModel = viewModel(
+                    factory = CategoriesViewModel.factory(
+                        foodPrepRepository = container.foodPrepRepository,
+                        settingsRepository = container.settingsRepository,
+                        calculator = container.readinessCalculator
+                    )
+                )
+                CategoriesScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onCategorySelected = { category ->
+                        navController.navigate("category_detail/${category.id}")
+                    }
+                )
+            }
+
+            composable(
+                route = ROUTE_CATEGORY_DETAIL,
+                arguments = listOf(navArgument("categoryId") { type = NavType.StringType })
+            ) { entry ->
+                val categoryId = entry.arguments?.getString("categoryId")
+                val category = PrepCategory.fromId(categoryId)
+                val vm: CategoriesViewModel = viewModel(
+                    factory = CategoriesViewModel.factory(
+                        foodPrepRepository = container.foodPrepRepository,
+                        settingsRepository = container.settingsRepository,
+                        calculator = container.readinessCalculator
+                    )
+                )
+                CategoryDetailScreen(
+                    category = category,
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenInPantry = { foodItem ->
+                        pendingPantryFilter = if (foodItem != null) {
+                            PantryFilterRequest(query = foodItem.name)
+                        } else {
+                            PantryFilterRequest(category = category.matchingFoodCategories.firstOrNull())
+                        }
+                        navigateTab(Screen.Pantry)
+                    },
+                    onOpenWater = { navigateTab(Screen.Water) },
+                    onOpenChecklist = { navigateTab(Screen.Checklist) },
+                    onOpenSettings = { navigateTab(Screen.Settings) }
                 )
             }
 
