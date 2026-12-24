@@ -1,7 +1,10 @@
 package com.foodprep.readiness.ui.water
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -39,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foodprep.readiness.domain.model.UnitSystem
@@ -46,7 +53,15 @@ import com.foodprep.readiness.domain.model.WaterEntry
 import com.foodprep.readiness.domain.usecase.ReadinessCalculator
 import com.foodprep.readiness.ui.components.ConfirmationDialog
 import com.foodprep.readiness.ui.components.EmptyStateCard
+import com.foodprep.readiness.ui.components.ResponsiveContainer
 import com.foodprep.readiness.ui.components.StatusBadge
+import com.foodprep.readiness.ui.components.WaterReserveIllustration
+import com.foodprep.readiness.ui.theme.ForestGreen
+import com.foodprep.readiness.ui.theme.FreshGreen
+import com.foodprep.readiness.ui.theme.FreshMintSoft
+import com.foodprep.readiness.ui.theme.PureWhite
+import com.foodprep.readiness.ui.theme.WaterBlueLight
+import com.foodprep.readiness.ui.theme.WaterSoftLight
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -61,123 +76,124 @@ fun WaterScreen(viewModel: WaterViewModel) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
                     editingEntry = null
                     showEditor = true
-                }
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(18.dp)
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = "Add water reserve")
             }
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                Column {
-                    Text(
-                        text = "Water Reserves",
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                    Text(
-                        text = "FEMA baseline: ~3.8 L (1 gal) per person per day for drinking & sanitation",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    ),
-                    shape = MaterialTheme.shapes.large
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = ReadinessCalculator.formatVolume(uiState.totalLiters, uiState.settings.unitSystem),
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Text(
-                                    text = "Goal: ${ReadinessCalculator.formatVolume(uiState.targetLiters, uiState.settings.unitSystem)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "${ReadinessCalculator.formatOneDecimal(uiState.daysCovered)} days",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Text(
-                                    text = "${(progress * 100).toInt()}% of target",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .clip(MaterialTheme.shapes.small)
+        ResponsiveContainer(modifier = Modifier.padding(innerPadding)) { layout ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = layout.horizontalPadding, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Column {
+                        Text(
+                            text = "Water Reserves",
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                        Text(
+                            text = "FEMA baseline: ~3.8 L (1 gal) per person per day for drinking & sanitation",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-            }
 
-            if (uiState.entries.isEmpty()) {
                 item {
-                    EmptyStateCard(
-                        icon = Icons.Rounded.WaterDrop,
-                        title = "No water reserves logged",
-                        message = "Tap + to track bottled water cases, jugs, drums, or water heater reserves."
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.large)
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(ForestGreen, FreshGreen, WaterBlueLight)
+                                )
+                            )
+                            .padding(20.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "STORED DRINKING WATER",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = FreshMintSoft
+                                    )
+                                    Text(
+                                        text = ReadinessCalculator.formatVolume(uiState.totalLiters, uiState.settings.unitSystem),
+                                        style = MaterialTheme.typography.displaySmall,
+                                        color = PureWhite
+                                    )
+                                    Text(
+                                        text = "Goal: ${ReadinessCalculator.formatVolume(uiState.targetLiters, uiState.settings.unitSystem)} · ${ReadinessCalculator.formatOneDecimal(uiState.daysCovered)} days",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = PureWhite.copy(alpha = 0.90f)
+                                    )
+                                }
+                                WaterReserveIllustration(modifier = Modifier.size(72.dp))
+                            }
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                color = FreshMintSoft,
+                                trackColor = PureWhite.copy(alpha = 0.25f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(50))
+                            )
+                            Text(
+                                text = "${(progress * 100).toInt()}% of household hydration goal",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = FreshMintSoft
+                            )
+                        }
+                    }
                 }
-            } else {
-                items(uiState.entries, key = { it.id }) { entry ->
-                    WaterEntryCard(
-                        entry = entry,
-                        unitSystem = uiState.settings.unitSystem,
-                        onEdit = {
-                            editingEntry = entry
-                            showEditor = true
-                        },
-                        onIncrement = { viewModel.adjustContainers(entry.id, 1) },
-                        onDecrement = { viewModel.adjustContainers(entry.id, -1) },
-                        onMarkRotated = { viewModel.markRotatedToday(entry) },
-                        onDelete = { entryToDelete = entry }
-                    )
+
+                if (uiState.entries.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            icon = Icons.Rounded.WaterDrop,
+                            title = "No water reserves logged",
+                            message = "Tap + to track bottled water cases, jugs, drums, or water heater reserves."
+                        )
+                    }
+                } else {
+                    items(uiState.entries, key = { it.id }) { entry ->
+                        WaterEntryCard(
+                            entry = entry,
+                            unitSystem = uiState.settings.unitSystem,
+                            onEdit = {
+                                editingEntry = entry
+                                showEditor = true
+                            },
+                            onIncrement = { viewModel.adjustContainers(entry.id, 1) },
+                            onDecrement = { viewModel.adjustContainers(entry.id, -1) },
+                            onMarkRotated = { viewModel.markRotatedToday(entry) },
+                            onDelete = { entryToDelete = entry }
+                        )
+                    }
                 }
-            }
 
-            item {
-                DisinfectionReferenceCard()
+                item { DisinfectionReferenceCard() }
+                item { Spacer(modifier = Modifier.height(82.dp)) }
             }
-
-            item { Spacer(modifier = Modifier.height(76.dp)) }
         }
     }
 
@@ -227,7 +243,7 @@ private fun WaterEntryCard(
         else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
     }
     val badgeLabel = when {
-        overdue -> "ROTATE OVERDUE"
+        overdue -> "OVERDUE"
         soon -> "ROTATE SOON"
         entry.treated -> "POTABLE"
         else -> "UNTREATED"
@@ -238,6 +254,8 @@ private fun WaterEntryCard(
             .fillMaxWidth()
             .clickable(onClick = onEdit),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         shape = MaterialTheme.shapes.medium
     ) {
         Column(
@@ -248,15 +266,36 @@ private fun WaterEntryCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(WaterSoftLight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.WaterDrop,
+                        contentDescription = null,
+                        tint = WaterBlueLight,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = entry.label, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = entry.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         text = "${entry.sourceType.displayName} · ${entry.storageLocation.displayName}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 StatusBadge(
@@ -285,17 +324,25 @@ private fun WaterEntryCard(
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDecrement, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.Remove, contentDescription = "Remove container")
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onDecrement, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Remove, contentDescription = "Remove container", modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = onIncrement, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Add container", modifier = Modifier.size(18.dp))
+                        }
                     }
-                    IconButton(onClick = onIncrement, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Add container")
-                    }
-                    IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+                    IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                         Icon(
                             Icons.Rounded.DeleteOutline,
                             contentDescription = "Delete water entry",
-                            tint = MaterialTheme.colorScheme.error
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -319,7 +366,8 @@ private fun DisinfectionReferenceCard() {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ),
-        shape = MaterialTheme.shapes.medium
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.large
     ) {
         Column(
             modifier = Modifier
@@ -329,24 +377,33 @@ private fun DisinfectionReferenceCard() {
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Sanitizer,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Sanitizer,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
                 Text(
                     text = "Emergency Water Disinfection Guide",
                     style = MaterialTheme.typography.titleMedium
                 )
             }
             Text(
-                text = "• Boiling (safest): Bring clear water to a rolling boil for 1 full minute (3 minutes above 2,000 m / 6,500 ft). Cool before storing.",
+                text = "• Boiling (safest): Rolling boil for 1 full minute (3 min above 2,000 m / 6,500 ft). Cool before storing.",
                 style = MaterialTheme.typography.bodySmall
             )
             Text(
-                text = "• Unscented Bleach (6%–8.25%): Filter cloudy water through cloth first. Add 8 drops per gallon (2 drops per liter), stir, and wait 30 minutes. Water should have a slight chlorine odor.",
+                text = "• Unscented Bleach (6%–8.25%): Filter cloudy water through cloth first. Add 8 drops per gallon (2 drops per liter), stir, wait 30 minutes.",
                 style = MaterialTheme.typography.bodySmall
             )
             Text(

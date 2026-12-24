@@ -1,5 +1,7 @@
 package com.foodprep.readiness.ui.dashboard
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -34,20 +38,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foodprep.readiness.domain.model.ReadinessSummary
 import com.foodprep.readiness.domain.usecase.ReadinessCalculator
+import com.foodprep.readiness.ui.components.FoodCategoryIllustration
+import com.foodprep.readiness.ui.components.FoodPrepHeroIllustration
 import com.foodprep.readiness.ui.components.MetricCard
 import com.foodprep.readiness.ui.components.ReadinessGauge
+import com.foodprep.readiness.ui.components.ResponsiveContainer
+import com.foodprep.readiness.ui.theme.ForestGreen
+import com.foodprep.readiness.ui.theme.ForestGreenDeep
+import com.foodprep.readiness.ui.theme.FreshGreen
+import com.foodprep.readiness.ui.theme.FreshMintSoft
+import com.foodprep.readiness.ui.theme.PureWhite
 import com.foodprep.readiness.ui.theme.WaterBlueLight
 
 private val ReadinessTips = listOf(
-    "Rotate stock using FIFO (First-In, First-Out) so older items move to the front of shelves.",
-    "Keep at least 3 days of zero-cook meals (nut butter, canned protein, oats, energy bars) for outages.",
-    "An unopened refrigerator keeps food cold ~4 hours; a full freezer holds ~48 hours.",
-    "Store drinking water away from concrete floors and sunlight, and rotate tap-filled jugs every 6 months."
+    "Rotate stock using FIFO (First-In, First-Out) so older items stay at the front of your shelves.",
+    "Keep at least 3 days of zero-cook meals (nut butter, canned protein, oats, bars) ready for blackouts.",
+    "An unopened fridge stays cold ~4 hours; a full freezer holds safe temperatures ~48 hours.",
+    "Store drinking water off bare concrete away from sunlight, and rotate tap-filled jugs every 6 months."
 )
 
 @Composable
@@ -64,7 +77,7 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         }
         return
     }
@@ -72,218 +85,308 @@ fun DashboardScreen(
     val summary = uiState.summary!!
     val settings = uiState.settings
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "FoodPrep",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "${settings.totalPeople} ${if (settings.totalPeople == 1) "person" else "people"}" +
-                            (if (settings.pets > 0) " · ${settings.pets} pet${if (settings.pets == 1) "" else "s"}" else "") +
-                            " · ${settings.targetDays}-day goal",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+    ResponsiveContainer { layout ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                horizontal = layout.horizontalPadding,
+                vertical = 14.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                ForestHeroBanner(
+                    people = settings.totalPeople,
+                    pets = settings.pets,
+                    targetDays = settings.targetDays,
+                    tier = summary.readinessTier,
+                    isCompact = layout.isCompact
+                )
+            }
+
+            item {
+                HeroReadinessCard(
+                    summary = summary,
+                    targetDays = settings.targetDays,
+                    isCompact = layout.isCompact
+                )
+            }
+
+            if (summary.expiredCount > 0 || summary.urgentExpiringCount > 0 || summary.overdueWaterCount > 0) {
+                item {
+                    AttentionAlertBanner(
+                        summary = summary,
+                        onClick = { onNavigateToPantry(true) }
                     )
                 }
-                Icon(
-                    imageVector = Icons.Rounded.Shield,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(30.dp)
-                )
             }
-        }
 
-        item {
-            HeroReadinessCard(summary = summary, targetDays = settings.targetDays)
-        }
-
-        if (summary.expiredCount > 0 || summary.urgentExpiringCount > 0 || summary.overdueWaterCount > 0) {
             item {
-                AttentionAlertBanner(
-                    summary = summary,
-                    onClick = { onNavigateToPantry(true) }
-                )
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MetricCard(
-                    title = "USABLE CALORIES",
-                    value = ReadinessCalculator.formatNumber(summary.usableCalories),
-                    subtitle = "Goal: ${ReadinessCalculator.formatNumber(summary.targetCalories)}",
-                    icon = Icons.Rounded.LocalFireDepartment,
-                    accentColor = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onNavigateToPantry(false) }
-                )
-                MetricCard(
-                    title = "WATER RESERVE",
-                    value = ReadinessCalculator.formatVolume(summary.totalWaterLiters, settings.unitSystem),
-                    subtitle = "Goal: ${ReadinessCalculator.formatVolume(summary.targetWaterLiters, settings.unitSystem)}",
-                    icon = Icons.Rounded.WaterDrop,
-                    accentColor = WaterBlueLight,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onNavigateToWater() }
-                )
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MetricCard(
-                    title = "PANTRY STOCK",
-                    value = "${summary.totalFoodItems} items",
-                    subtitle = "${ReadinessCalculator.formatOneDecimal(summary.foodDaysCovered)} days food",
-                    icon = Icons.Rounded.Inventory2,
-                    accentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onNavigateToPantry(false) }
-                )
-                MetricCard(
-                    title = "CHECKLIST",
-                    value = "${summary.completedChecklistCount}/${summary.totalChecklistCount}",
-                    subtitle = "${summary.checklistScore}% ready",
-                    icon = Icons.Rounded.Checklist,
-                    accentColor = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onNavigateToChecklist() }
-                )
-            }
-        }
-
-        if (summary.categoryBreakdown.isNotEmpty()) {
-            item {
-                CategoryBreakdownCard(summary = summary)
-            }
-        }
-
-        item {
-            val tipIndex = (summary.totalFoodItems + summary.completedChecklistCount) % ReadinessTips.size
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
-                ),
-                shape = MaterialTheme.shapes.medium
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lightbulb,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    Column {
-                        Text(
-                            text = "Preparedness Tip",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                if (layout.isExpanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        MetricCard(
+                            title = "CALORIES",
+                            value = ReadinessCalculator.formatNumber(summary.usableCalories),
+                            subtitle = "Goal: ${ReadinessCalculator.formatNumber(summary.targetCalories)}",
+                            icon = Icons.Rounded.LocalFireDepartment,
+                            accentColor = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.weight(1f).clickable { onNavigateToPantry(false) }
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = ReadinessTips[tipIndex],
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        MetricCard(
+                            title = "WATER",
+                            value = ReadinessCalculator.formatVolume(summary.totalWaterLiters, settings.unitSystem),
+                            subtitle = "Goal: ${ReadinessCalculator.formatVolume(summary.targetWaterLiters, settings.unitSystem)}",
+                            icon = Icons.Rounded.WaterDrop,
+                            accentColor = WaterBlueLight,
+                            modifier = Modifier.weight(1f).clickable { onNavigateToWater() }
                         )
+                        MetricCard(
+                            title = "PANTRY",
+                            value = "${summary.totalFoodItems} items",
+                            subtitle = "${ReadinessCalculator.formatOneDecimal(summary.foodDaysCovered)}d food",
+                            icon = Icons.Rounded.Inventory2,
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f).clickable { onNavigateToPantry(false) }
+                        )
+                        MetricCard(
+                            title = "READY",
+                            value = "${summary.completedChecklistCount}/${summary.totalChecklistCount}",
+                            subtitle = "${summary.checklistScore}% done",
+                            icon = Icons.Rounded.Checklist,
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.weight(1f).clickable { onNavigateToChecklist() }
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            MetricCard(
+                                title = "CALORIES",
+                                value = ReadinessCalculator.formatNumber(summary.usableCalories),
+                                subtitle = "Goal ${ReadinessCalculator.formatNumber(summary.targetCalories)}",
+                                icon = Icons.Rounded.LocalFireDepartment,
+                                accentColor = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.weight(1f).clickable { onNavigateToPantry(false) }
+                            )
+                            MetricCard(
+                                title = "WATER",
+                                value = ReadinessCalculator.formatVolume(summary.totalWaterLiters, settings.unitSystem),
+                                subtitle = "Goal ${ReadinessCalculator.formatVolume(summary.targetWaterLiters, settings.unitSystem)}",
+                                icon = Icons.Rounded.WaterDrop,
+                                accentColor = WaterBlueLight,
+                                modifier = Modifier.weight(1f).clickable { onNavigateToWater() }
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            MetricCard(
+                                title = "PANTRY",
+                                value = "${summary.totalFoodItems} items",
+                                subtitle = "${ReadinessCalculator.formatOneDecimal(summary.foodDaysCovered)} days food",
+                                icon = Icons.Rounded.Inventory2,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f).clickable { onNavigateToPantry(false) }
+                            )
+                            MetricCard(
+                                title = "CHECKLIST",
+                                value = "${summary.completedChecklistCount}/${summary.totalChecklistCount}",
+                                subtitle = "${summary.checklistScore}% ready",
+                                icon = Icons.Rounded.Checklist,
+                                accentColor = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.weight(1f).clickable { onNavigateToChecklist() }
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        item { Spacer(modifier = Modifier.height(12.dp)) }
+            if (summary.categoryBreakdown.isNotEmpty()) {
+                item {
+                    CategoryBreakdownCard(summary = summary)
+                }
+            }
+
+            item {
+                val tipIndex = (summary.totalFoodItems + summary.completedChecklistCount) % ReadinessTips.size
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.tertiaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lightbulb,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Preparedness Tip",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = ReadinessTips[tipIndex],
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(14.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun ForestHeroBanner(
+    people: Int,
+    pets: Int,
+    targetDays: Int,
+    tier: String,
+    isCompact: Boolean
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(ForestGreenDeep, ForestGreen, FreshGreen)
+                )
+            )
+            .padding(horizontal = if (isCompact) 16.dp else 20.dp, vertical = 18.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(PureWhite.copy(alpha = 0.16f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Shield,
+                        contentDescription = null,
+                        tint = FreshMintSoft,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = tier.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FreshMintSoft
+                    )
+                }
+                Text(
+                    text = "FoodPrep",
+                    style = if (isCompact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
+                    color = PureWhite
+                )
+                Text(
+                    text = "$people ${if (people == 1) "person" else "people"}" +
+                        (if (pets > 0) " · $pets pet${if (pets == 1) "" else "s"}" else "") +
+                        " · $targetDays-day reserve goal",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FreshMintSoft.copy(alpha = 0.92f)
+                )
+            }
+            FoodPrepHeroIllustration(
+                modifier = Modifier.size(width = if (isCompact) 104.dp else 132.dp, height = if (isCompact) 92.dp else 112.dp)
+            )
+        }
     }
 }
 
 @Composable
 private fun HeroReadinessCard(
     summary: ReadinessSummary,
-    targetDays: Int
+    targetDays: Int,
+    isCompact: Boolean
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         shape = MaterialTheme.shapes.large
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                ReadinessGauge(
-                    score = summary.overallScore,
-                    tierLabel = summary.readinessTier,
-                    size = 136.dp,
-                    strokeWidth = 12.dp
-                )
-
+            if (isCompact) {
                 Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column {
-                        Text(
-                            text = "Estimated Autonomy",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${ReadinessCalculator.formatOneDecimal(summary.estimatedSurvivalDays)} days",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Limit: ${summary.limitingFactor}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    ScoreBarRow(label = "Food (40%)", score = summary.foodScore)
-                    ScoreBarRow(label = "Water (30%)", score = summary.waterScore)
-                    ScoreBarRow(label = "Plan (20%)", score = summary.checklistScore)
-                    ScoreBarRow(label = "Freshness (10%)", score = summary.freshnessScore)
+                    ReadinessGauge(
+                        score = summary.overallScore,
+                        tierLabel = summary.readinessTier,
+                        size = 136.dp,
+                        strokeWidth = 12.dp
+                    )
+                    ReadinessBreakdownColumn(summary = summary, modifier = Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    ReadinessGauge(
+                        score = summary.overallScore,
+                        tierLabel = summary.readinessTier,
+                        size = 140.dp,
+                        strokeWidth = 13.dp
+                    )
+                    ReadinessBreakdownColumn(summary = summary, modifier = Modifier.weight(1f))
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Based on a $targetDays-day emergency horizon calculated offline on device.",
+                text = "Calculated offline against your $targetDays-day emergency horizon.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -292,8 +395,43 @@ private fun HeroReadinessCard(
 }
 
 @Composable
+private fun ReadinessBreakdownColumn(
+    summary: ReadinessSummary,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column {
+            Text(
+                text = "ESTIMATED AUTONOMY",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.secondary
+            )
+            Text(
+                text = "${ReadinessCalculator.formatOneDecimal(summary.estimatedSurvivalDays)} days",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Limiting factor: ${summary.limitingFactor}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        ScoreBarRow(label = "Food (40%)", score = summary.foodScore)
+        ScoreBarRow(label = "Water (30%)", score = summary.waterScore)
+        ScoreBarRow(label = "Checklist (20%)", score = summary.checklistScore)
+        ScoreBarRow(label = "Freshness (10%)", score = summary.freshnessScore)
+    }
+}
+
+@Composable
 private fun ScoreBarRow(label: String, score: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -311,10 +449,12 @@ private fun ScoreBarRow(label: String, score: Int) {
         }
         LinearProgressIndicator(
             progress = { (score / 100f).coerceIn(0f, 1f) },
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.secondary,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
-                .clip(MaterialTheme.shapes.small)
+                .height(7.dp)
+                .clip(RoundedCornerShape(50))
         )
     }
 }
@@ -356,11 +496,19 @@ private fun AttentionAlertBanner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.WarningAmber,
-                contentDescription = null,
-                tint = contentColor
-            )
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(contentColor.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = contentColor
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (isCritical) "Rotation Needed" else "Upcoming Expirations",
@@ -390,42 +538,57 @@ private fun CategoryBreakdownCard(summary: ReadinessSummary) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
-        shape = MaterialTheme.shapes.medium
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = MaterialTheme.shapes.large
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = "Calories by Food Group",
                 style = MaterialTheme.typography.titleMedium
             )
             summary.categoryBreakdown.take(5).forEach { entry ->
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    FoodCategoryIllustration(category = entry.category, size = 42.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = "${entry.category.displayName} (${entry.itemCount})",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "${ReadinessCalculator.formatNumber(entry.totalCalories)} kcal",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${entry.category.displayName} (${entry.itemCount})",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${ReadinessCalculator.formatNumber(entry.totalCalories)} kcal",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { (entry.totalCalories.toFloat() / maxCalories.toFloat()).coerceIn(0f, 1f) },
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(50))
                         )
                     }
-                    LinearProgressIndicator(
-                        progress = { (entry.totalCalories.toFloat() / maxCalories.toFloat()).coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(7.dp)
-                            .clip(MaterialTheme.shapes.small)
-                    )
                 }
             }
         }

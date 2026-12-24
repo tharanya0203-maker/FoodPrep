@@ -1,10 +1,22 @@
 package com.foodprep.readiness.ui.navigation
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,6 +24,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -29,6 +44,9 @@ import com.foodprep.readiness.ui.settings.SettingsScreen
 import com.foodprep.readiness.ui.settings.SettingsViewModel
 import com.foodprep.readiness.ui.water.WaterScreen
 import com.foodprep.readiness.ui.water.WaterViewModel
+
+private fun tabIndex(route: String?): Int =
+    Screen.entries.indexOfFirst { it.route == route }.takeIf { it >= 0 } ?: 0
 
 @Composable
 fun FoodPrepNavHost(container: AppContainer) {
@@ -48,21 +66,53 @@ fun FoodPrepNavHost(container: AppContainer) {
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
-                Screen.entries.forEach { screen ->
-                    val selected = currentRoute == screen.route
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { navigateTab(screen) },
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                contentDescription = screen.label
+            Surface(
+                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shadowElevation = 8.dp
+            ) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    tonalElevation = 0.dp
+                ) {
+                    Screen.entries.forEach { screen ->
+                        val selected = currentRoute == screen.route
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected) 1.12f else 1.0f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "nav_icon_scale"
+                        )
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navigateTab(screen) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
+                                    contentDescription = screen.label,
+                                    modifier = Modifier.scale(iconScale)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = screen.label,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        },
-                        label = { Text(screen.label) }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -70,7 +120,29 @@ fun FoodPrepNavHost(container: AppContainer) {
         NavHost(
             navController = navController,
             startDestination = Screen.Dashboard.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = {
+                val forward = tabIndex(targetState.destination.route) >= tabIndex(initialState.destination.route)
+                fadeIn(animationSpec = tween(220)) +
+                    slideInHorizontally(animationSpec = tween(260)) { fullWidth ->
+                        if (forward) fullWidth / 10 else -fullWidth / 10
+                    }
+            },
+            exitTransition = {
+                val forward = tabIndex(targetState.destination.route) >= tabIndex(initialState.destination.route)
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutHorizontally(animationSpec = tween(240)) { fullWidth ->
+                        if (forward) -fullWidth / 12 else fullWidth / 12
+                    }
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220)) +
+                    slideInHorizontally(animationSpec = tween(260)) { -it / 10 }
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutHorizontally(animationSpec = tween(240)) { it / 12 }
+            }
         ) {
             composable(Screen.Dashboard.route) {
                 val vm: DashboardViewModel = viewModel(
