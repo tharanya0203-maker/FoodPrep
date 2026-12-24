@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [013d45c] - 2026-12-24 13:20:56 IST
+
+- **Progression**: `ea741aa` --> `13e34e5` --> `013d45c`
+- **Old Commit Hash**: `ea741aa` (changelog commit: `13e34e5`)
+- **New Commit Hash**: `013d45c`
+- **Timestamp (IST)**: `2026-12-24 13:20:56 IST`
+- **Commit Message**: `feat(settings): add About & Privacy screen, integrate all modules, and verify offline audit`
+
+### Progression Summary
+Added AboutScreen with app metadata, local-first privacy details, Room schema overview, and food safety/medical disclaimers.
+Upgraded SettingsScreen with integrated hub shortcuts (Categories, Food DB, Search/Favorites, Safety Hub, About) and share-sheet error handling.
+Removed obsolete unused CatalogEntryDetailSheet.kt and registered ROUTE_ABOUT in FoodPrepNavHost.
+Passed full static, catalog, and deep offline integration audit (0 INTERNET permission, 5 entities/DAOs, 72 Kotlin files, 0 issues).
+
+### Keylogger Report
+Root setup/keylogger/Windows/logs/ contains only .gitkeep; klog.exe is not built (source-only klog_main.cpp).
+No keylogger process was started by the assistant during Step 9.
+
+---
+
 ## [ea741aa] - 2026-12-24 13:15:27 IST
 
 - **Progression**: `d4d0a7e` --> `70beab6` --> `ea741aa`
