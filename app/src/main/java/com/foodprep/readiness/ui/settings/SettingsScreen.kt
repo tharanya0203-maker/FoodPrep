@@ -1,6 +1,7 @@
 package com.foodprep.readiness.ui.settings
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -8,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +28,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
@@ -71,7 +80,14 @@ private val TargetDayOptions = listOf(3, 7, 14, 30, 60, 90, 180)
 private val WarningDayOptions = listOf(7, 14, 30, 60, 90)
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    onOpenAbout: () -> Unit = {},
+    onOpenCategories: () -> Unit = {},
+    onOpenFoodDatabase: () -> Unit = {},
+    onOpenSearchFavorites: () -> Unit = {},
+    onOpenSafetyHub: () -> Unit = {}
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -280,9 +296,13 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                                     putExtra(Intent.EXTRA_SUBJECT, "FoodPrep Readiness Report")
                                     putExtra(Intent.EXTRA_TEXT, report)
                                 }
-                                context.startActivity(
-                                    Intent.createChooser(sendIntent, "Share Readiness Report")
-                                )
+                                try {
+                                    context.startActivity(
+                                        Intent.createChooser(sendIntent, "Share Readiness Report")
+                                    )
+                                } catch (_: ActivityNotFoundException) {
+                                    // Device has no share handler available
+                                }
                             }
                         },
                         shape = RoundedCornerShape(16.dp),
@@ -313,6 +333,65 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         Icon(Icons.Rounded.DeleteSweep, contentDescription = null)
                         Spacer(modifier = Modifier.padding(4.dp))
                         Text("Clear Food & Water Inventory")
+                    }
+                }
+            }
+
+            item {
+                SettingsCard(title = "Explore & Quick Links", icon = Icons.Rounded.Category) {
+                    SettingsLinkRow(
+                        icon = Icons.Rounded.Category,
+                        title = "8 Food Categories",
+                        subtitle = "Browse Ready-to-Eat, Canned, Water, Storage & more",
+                        onClick = onOpenCategories
+                    )
+                    SettingsLinkRow(
+                        icon = Icons.Rounded.MenuBook,
+                        title = "Offline Food Database (32 Items)",
+                        subtitle = "Storage, prep steps, allergens & dietary profiles",
+                        onClick = onOpenFoodDatabase
+                    )
+                    SettingsLinkRow(
+                        icon = Icons.Rounded.Favorite,
+                        title = "Instant Search & Favorites",
+                        subtitle = "Keyword search & Room-saved favorite foods",
+                        onClick = onOpenSearchFavorites
+                    )
+                    SettingsLinkRow(
+                        icon = Icons.Rounded.Security,
+                        title = "Food Safety & Prep Hub",
+                        subtitle = "Hygiene, contamination, allergens & power outages",
+                        onClick = onOpenSafetyHub
+                    )
+                }
+            }
+
+            item {
+                SettingsCard(title = "About, Privacy & Disclaimers", icon = Icons.Rounded.Info) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "100% offline · zero INTERNET permission · no accounts or ads",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenAbout,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Info, contentDescription = null)
+                        Spacer(modifier = Modifier.padding(4.dp))
+                        Text("View About, Privacy & Safety Disclaimer")
                     }
                 }
             }
@@ -439,5 +518,51 @@ private fun StepperRow(
                 Icon(Icons.Rounded.Add, contentDescription = "Increase $label", modifier = Modifier.size(18.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsLinkRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

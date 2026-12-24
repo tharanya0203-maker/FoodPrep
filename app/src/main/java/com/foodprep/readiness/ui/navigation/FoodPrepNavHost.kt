@@ -54,6 +54,7 @@ import com.foodprep.readiness.ui.safety.FoodSafetyScreen
 import com.foodprep.readiness.ui.search.SearchFavoritesScreen
 import com.foodprep.readiness.ui.search.SearchFavoritesTab
 import com.foodprep.readiness.ui.search.SearchFavoritesViewModel
+import com.foodprep.readiness.ui.settings.AboutScreen
 import com.foodprep.readiness.ui.settings.SettingsScreen
 import com.foodprep.readiness.ui.settings.SettingsViewModel
 import com.foodprep.readiness.ui.water.WaterScreen
@@ -65,6 +66,7 @@ private const val ROUTE_FOOD_DATABASE = "food_database"
 private const val ROUTE_FOOD_DETAIL = "food_detail/{entryId}"
 private const val ROUTE_FOOD_SAFETY = "food_safety"
 private const val ROUTE_SEARCH_FAVORITES = "search_favorites/{tab}"
+private const val ROUTE_ABOUT = "about"
 
 private fun tabIndex(route: String?): Int =
     Screen.entries.indexOfFirst { it.route == route }.takeIf { it >= 0 } ?: 0
@@ -107,7 +109,8 @@ fun FoodPrepNavHost(container: AppContainer) {
                                     currentRoute?.startsWith("search_favorites/") == true ||
                                     currentRoute?.startsWith("category_detail/") == true ||
                                     currentRoute?.startsWith("food_detail/") == true
-                                ))
+                                )) ||
+                            (screen == Screen.Settings && currentRoute == ROUTE_ABOUT)
                         val iconScale by animateFloatAsState(
                             targetValue = if (selected) 1.12f else 1.0f,
                             animationSpec = spring(
@@ -394,7 +397,25 @@ fun FoodPrepNavHost(container: AppContainer) {
                         calculator = container.readinessCalculator
                     )
                 )
-                SettingsScreen(viewModel = vm)
+                SettingsScreen(
+                    viewModel = vm,
+                    onOpenAbout = { navController.navigate(ROUTE_ABOUT) },
+                    onOpenCategories = { navController.navigate(ROUTE_CATEGORIES) },
+                    onOpenFoodDatabase = { navController.navigate(ROUTE_FOOD_DATABASE) },
+                    onOpenSearchFavorites = {
+                        navController.navigate("search_favorites/${SearchFavoritesTab.FAVORITES.name}")
+                    },
+                    onOpenSafetyHub = { navController.navigate(ROUTE_FOOD_SAFETY) }
+                )
+            }
+
+            composable(ROUTE_ABOUT) {
+                AboutScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSafetyHub = { navController.navigate(ROUTE_FOOD_SAFETY) },
+                    onOpenFoodDatabase = { navController.navigate(ROUTE_FOOD_DATABASE) },
+                    onOpenCategories = { navController.navigate(ROUTE_CATEGORIES) }
+                )
             }
         }
     }
