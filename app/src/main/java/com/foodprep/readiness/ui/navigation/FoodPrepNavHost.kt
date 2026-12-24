@@ -201,10 +201,7 @@ fun FoodPrepNavHost(container: AppContainer) {
                     onOpenFoodDetail = { entryId ->
                         navController.navigate("food_detail/$entryId")
                     },
-                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) },
-                    onOpenSearchFavorites = { tab ->
-                        navController.navigate("search_favorites/${tab.name}")
-                    }
+                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) }
                 )
             }
 
@@ -317,10 +314,7 @@ fun FoodPrepNavHost(container: AppContainer) {
                     onOpenFoodDetail = { entryId ->
                         navController.navigate("food_detail/$entryId")
                     },
-                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) },
-                    onOpenSearchFavorites = { tab ->
-                        navController.navigate("search_favorites/${tab.name}")
-                    }
+                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) }
                 )
             }
 
