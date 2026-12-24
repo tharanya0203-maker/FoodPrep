@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -55,6 +57,7 @@ import com.foodprep.readiness.domain.model.PrepCategory
 import com.foodprep.readiness.ui.components.EmptyStateCard
 import com.foodprep.readiness.ui.components.FoodCategoryIllustration
 import com.foodprep.readiness.ui.components.ResponsiveContainer
+import com.foodprep.readiness.ui.theme.BerryWarm
 import com.foodprep.readiness.ui.theme.ForestGreen
 import com.foodprep.readiness.ui.theme.FreshGreen
 import com.foodprep.readiness.ui.theme.FreshMintSoft
@@ -218,6 +221,8 @@ fun FoodDatabaseScreen(
                         items(uiState.entries, key = { it.id }) { entry ->
                             CatalogEntryCard(
                                 entry = entry,
+                                isFavorite = entry.id in uiState.favoriteIds,
+                                onToggleFavorite = { viewModel.toggleFavorite(entry.id) },
                                 onClick = { onOpenEntryDetail(entry.id) }
                             )
                         }
@@ -231,6 +236,8 @@ fun FoodDatabaseScreen(
 @Composable
 private fun CatalogEntryCard(
     entry: EmergencyFoodEntry,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     onClick: () -> Unit
 ) {
     Card(
@@ -295,6 +302,14 @@ private fun CatalogEntryCard(
                     color = MaterialTheme.colorScheme.tertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = if (isFavorite) "Remove favorite" else "Add favorite",
+                    tint = if (isFavorite) BerryWarm else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }

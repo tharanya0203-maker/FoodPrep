@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 data class FoodDatabaseUiState(
     val entries: List<EmergencyFoodEntry> = emptyList(),
     val totalCatalogCount: Int = 0,
+    val favoriteIds: Set<String> = emptySet(),
     val searchQuery: String = "",
     val selectedCategory: PrepCategory? = null,
     val noCookOnly: Boolean = false
@@ -45,10 +46,11 @@ class FoodDatabaseViewModel(
 
     val uiState: StateFlow<FoodDatabaseUiState> = combine(
         allEntries,
+        repository.observeFavoriteCatalogIds(),
         searchQuery,
         selectedCategory,
         noCookOnly
-    ) { entriesList, query, category, onlyNoCook ->
+    ) { entriesList, favoriteIds, query, category, onlyNoCook ->
         val trimmed = query.trim().lowercase()
         val filtered = entriesList.filter { entry ->
             val matchesQuery = trimmed.isEmpty() ||
@@ -66,6 +68,7 @@ class FoodDatabaseViewModel(
         FoodDatabaseUiState(
             entries = filtered,
             totalCatalogCount = entriesList.size,
+            favoriteIds = favoriteIds,
             searchQuery = query,
             selectedCategory = category,
             noCookOnly = onlyNoCook
@@ -86,6 +89,12 @@ class FoodDatabaseViewModel(
 
     fun toggleNoCookOnly() {
         noCookOnly.value = !noCookOnly.value
+    }
+
+    fun toggleFavorite(entryId: String) {
+        viewModelScope.launch {
+            repository.toggleCatalogFavorite(entryId)
+        }
     }
 
     fun addEntryToPantry(entry: EmergencyFoodEntry) {

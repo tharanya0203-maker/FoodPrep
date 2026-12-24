@@ -1,6 +1,7 @@
 package com.foodprep.readiness.data.repository
 
 import androidx.room.withTransaction
+import com.foodprep.readiness.data.local.db.FavoriteCatalogEntity
 import com.foodprep.readiness.data.local.db.FoodPrepDatabase
 import com.foodprep.readiness.data.local.db.SeedData
 import com.foodprep.readiness.data.mapper.toDomain
@@ -22,6 +23,7 @@ class FoodPrepRepositoryImpl(
     private val waterDao = database.waterEntryDao()
     private val checklistDao = database.checklistDao()
     private val catalogDao = database.emergencyFoodCatalogDao()
+    private val favoriteCatalogDao = database.favoriteCatalogDao()
 
     override fun observeFoodItems(): Flow<List<FoodItem>> =
         foodDao.observeAll().map { list -> list.map { it.toDomain() } }
@@ -105,4 +107,15 @@ class FoodPrepRepositoryImpl(
 
     override fun observeCatalogEntry(id: String): Flow<EmergencyFoodEntry?> =
         catalogDao.observeById(id).map { it?.toDomain() }
+
+    override fun observeFavoriteCatalogIds(): Flow<Set<String>> =
+        favoriteCatalogDao.observeFavoriteIds().map { it.toSet() }
+
+    override suspend fun toggleCatalogFavorite(entryId: String) {
+        if (favoriteCatalogDao.isFavorite(entryId)) {
+            favoriteCatalogDao.removeFavorite(entryId)
+        } else {
+            favoriteCatalogDao.addFavorite(FavoriteCatalogEntity(entryId = entryId))
+        }
+    }
 }

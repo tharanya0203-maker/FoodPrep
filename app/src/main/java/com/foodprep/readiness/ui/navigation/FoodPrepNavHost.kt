@@ -51,6 +51,9 @@ import com.foodprep.readiness.ui.pantry.PantryFilterRequest
 import com.foodprep.readiness.ui.pantry.PantryScreen
 import com.foodprep.readiness.ui.pantry.PantryViewModel
 import com.foodprep.readiness.ui.safety.FoodSafetyScreen
+import com.foodprep.readiness.ui.search.SearchFavoritesScreen
+import com.foodprep.readiness.ui.search.SearchFavoritesTab
+import com.foodprep.readiness.ui.search.SearchFavoritesViewModel
 import com.foodprep.readiness.ui.settings.SettingsScreen
 import com.foodprep.readiness.ui.settings.SettingsViewModel
 import com.foodprep.readiness.ui.water.WaterScreen
@@ -61,6 +64,7 @@ private const val ROUTE_CATEGORY_DETAIL = "category_detail/{categoryId}"
 private const val ROUTE_FOOD_DATABASE = "food_database"
 private const val ROUTE_FOOD_DETAIL = "food_detail/{entryId}"
 private const val ROUTE_FOOD_SAFETY = "food_safety"
+private const val ROUTE_SEARCH_FAVORITES = "search_favorites/{tab}"
 
 private fun tabIndex(route: String?): Int =
     Screen.entries.indexOfFirst { it.route == route }.takeIf { it >= 0 } ?: 0
@@ -100,6 +104,7 @@ fun FoodPrepNavHost(container: AppContainer) {
                                 currentRoute == ROUTE_CATEGORIES ||
                                     currentRoute == ROUTE_FOOD_DATABASE ||
                                     currentRoute == ROUTE_FOOD_SAFETY ||
+                                    currentRoute?.startsWith("search_favorites/") == true ||
                                     currentRoute?.startsWith("category_detail/") == true ||
                                     currentRoute?.startsWith("food_detail/") == true
                                 ))
@@ -193,7 +198,37 @@ fun FoodPrepNavHost(container: AppContainer) {
                     onOpenFoodDetail = { entryId ->
                         navController.navigate("food_detail/$entryId")
                     },
-                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) }
+                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) },
+                    onOpenSearchFavorites = { tab ->
+                        navController.navigate("search_favorites/${tab.name}")
+                    }
+                )
+            }
+
+            composable(
+                route = ROUTE_SEARCH_FAVORITES,
+                arguments = listOf(navArgument("tab") { type = NavType.StringType })
+            ) { entry ->
+                val tabName = entry.arguments?.getString("tab")
+                val initialTab = if (tabName == SearchFavoritesTab.FAVORITES.name) {
+                    SearchFavoritesTab.FAVORITES
+                } else {
+                    SearchFavoritesTab.SEARCH
+                }
+                val vm: SearchFavoritesViewModel = viewModel(
+                    factory = SearchFavoritesViewModel.factory(container.foodPrepRepository)
+                )
+                SearchFavoritesScreen(
+                    viewModel = vm,
+                    initialTab = initialTab,
+                    onBack = { navController.popBackStack() },
+                    onOpenFoodDetail = { entryId ->
+                        navController.navigate("food_detail/$entryId")
+                    },
+                    onOpenPantryItem = { name ->
+                        pendingPantryFilter = PantryFilterRequest(query = name)
+                        navigateTab(Screen.Pantry)
+                    }
                 )
             }
 
@@ -279,7 +314,37 @@ fun FoodPrepNavHost(container: AppContainer) {
                     onOpenFoodDetail = { entryId ->
                         navController.navigate("food_detail/$entryId")
                     },
-                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) }
+                    onOpenFoodSafety = { navController.navigate(ROUTE_FOOD_SAFETY) },
+                    onOpenSearchFavorites = { tab ->
+                        navController.navigate("search_favorites/${tab.name}")
+                    }
+                )
+            }
+
+            composable(
+                route = ROUTE_SEARCH_FAVORITES,
+                arguments = listOf(navArgument("tab") { type = NavType.StringType })
+            ) { entry ->
+                val tabName = entry.arguments?.getString("tab")
+                val initialTab = if (tabName == SearchFavoritesTab.FAVORITES.name) {
+                    SearchFavoritesTab.FAVORITES
+                } else {
+                    SearchFavoritesTab.SEARCH
+                }
+                val vm: SearchFavoritesViewModel = viewModel(
+                    factory = SearchFavoritesViewModel.factory(container.foodPrepRepository)
+                )
+                SearchFavoritesScreen(
+                    viewModel = vm,
+                    initialTab = initialTab,
+                    onBack = { navController.popBackStack() },
+                    onOpenFoodDetail = { entryId ->
+                        navController.navigate("food_detail/$entryId")
+                    },
+                    onOpenPantryItem = { name ->
+                        pendingPantryFilter = PantryFilterRequest(query = name)
+                        navigateTab(Screen.Pantry)
+                    }
                 )
             }
 

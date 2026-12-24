@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MenuBook
@@ -62,7 +64,9 @@ import com.foodprep.readiness.domain.model.EmergencyFoodEntry
 import com.foodprep.readiness.ui.components.EmptyStateCard
 import com.foodprep.readiness.ui.components.FoodCategoryIllustration
 import com.foodprep.readiness.ui.components.ResponsiveContainer
+import com.foodprep.readiness.ui.theme.BerryWarm
 import com.foodprep.readiness.ui.theme.ForestGreen
+import com.foodprep.readiness.ui.theme.BerryWarm
 import com.foodprep.readiness.ui.theme.ForestGreenDeep
 import com.foodprep.readiness.ui.theme.FreshGreen
 import com.foodprep.readiness.ui.theme.FreshMintSoft
@@ -102,13 +106,27 @@ fun FoodDetailScreen(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
+                actions = {
+                    val currentEntry = entry
+                    if (currentEntry != null) {
+                        val isFav = currentEntry.id in uiState.favoriteIds
+                        IconButton(onClick = { viewModel.toggleFavorite(currentEntry.id) }) {
+                            Icon(
+                                imageVector = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = if (isFav) "Remove from favorites" else "Save to favorites",
+                                tint = if (isFav) BerryWarm else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
         bottomBar = {
-            if (entry != null) {
+            val currentEntry = entry
+            if (currentEntry != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     shadowElevation = 6.dp
@@ -130,9 +148,9 @@ fun FoodDetailScreen(
                         }
                         Button(
                             onClick = {
-                                viewModel.addEntryToPantry(entry)
+                                viewModel.addEntryToPantry(currentEntry)
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Added \"${entry.name}\" to Pantry.")
+                                    snackbarHostState.showSnackbar("Added \"${currentEntry.name}\" to Pantry.")
                                 }
                             },
                             shape = RoundedCornerShape(16.dp),
@@ -147,7 +165,8 @@ fun FoodDetailScreen(
             }
         }
     ) { innerPadding ->
-        if (uiState.totalCatalogCount == 0 && entry == null) {
+        val currentEntry = entry
+        if (uiState.totalCatalogCount == 0 && currentEntry == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -159,7 +178,7 @@ fun FoodDetailScreen(
             return@Scaffold
         }
 
-        if (entry == null) {
+        if (currentEntry == null) {
             ResponsiveContainer(modifier = Modifier.padding(innerPadding)) { layout ->
                 EmptyStateCard(
                     icon = Icons.Rounded.MenuBook,
@@ -171,8 +190,8 @@ fun FoodDetailScreen(
             return@Scaffold
         }
 
-        val dietTags = remember(entry.dietaryTags) {
-            entry.dietaryTags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        val dietTags = remember(currentEntry.dietaryTags) {
+            currentEntry.dietaryTags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         }
 
         ResponsiveContainer(modifier = Modifier.padding(innerPadding)) { layout ->
@@ -196,7 +215,7 @@ fun FoodDetailScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            FoodCategoryIllustration(category = entry.pantryCategory, size = 66.dp)
+                            FoodCategoryIllustration(category = currentEntry.pantryCategory, size = 66.dp)
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -209,12 +228,12 @@ fun FoodDetailScreen(
                                             .padding(horizontal = 9.dp, vertical = 3.dp)
                                     ) {
                                         Text(
-                                            text = entry.prepCategory.shortTitle.uppercase(),
+                                            text = currentEntry.prepCategory.shortTitle.uppercase(),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = FreshMintSoft
                                         )
                                     }
-                                    if (entry.noCookReady) {
+                                    if (currentEntry.noCookReady) {
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
@@ -230,7 +249,7 @@ fun FoodDetailScreen(
                                     }
                                 }
                                 Text(
-                                    text = entry.name,
+                                    text = currentEntry.name,
                                     style = MaterialTheme.typography.titleLarge,
                                     color = PureWhite
                                 )
@@ -243,7 +262,7 @@ fun FoodDetailScreen(
                     DetailSectionCard(
                         icon = Icons.Rounded.MenuBook,
                         title = "Overview & Description",
-                        body = entry.description
+                        body = currentEntry.description
                     )
                 }
 
@@ -251,7 +270,7 @@ fun FoodDetailScreen(
                     DetailSectionCard(
                         icon = Icons.Rounded.Inventory2,
                         title = "Storage Instructions",
-                        body = entry.storageInstructions
+                        body = currentEntry.storageInstructions
                     )
                 }
 
@@ -259,7 +278,7 @@ fun FoodDetailScreen(
                     DetailSectionCard(
                         icon = Icons.Rounded.Schedule,
                         title = "Shelf-Life Conditions",
-                        body = entry.shelfLifeConditions
+                        body = currentEntry.shelfLifeConditions
                     )
                 }
 
@@ -267,7 +286,7 @@ fun FoodDetailScreen(
                     DetailSectionCard(
                         icon = Icons.Rounded.Restaurant,
                         title = "Preparation Steps",
-                        body = entry.preparationSteps
+                        body = currentEntry.preparationSteps
                     )
                 }
 
@@ -275,7 +294,7 @@ fun FoodDetailScreen(
                     DetailSectionCard(
                         icon = Icons.Rounded.Build,
                         title = "Equipment Needed",
-                        body = entry.equipmentNeeded
+                        body = currentEntry.equipmentNeeded
                     )
                 }
 
@@ -307,7 +326,7 @@ fun FoodDetailScreen(
                                 )
                             }
                             Text(
-                                text = entry.allergens,
+                                text = currentEntry.allergens,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
@@ -373,7 +392,7 @@ fun FoodDetailScreen(
 
                 item {
                     Text(
-                        text = entry.sourceNote,
+                        text = currentEntry.sourceNote,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)

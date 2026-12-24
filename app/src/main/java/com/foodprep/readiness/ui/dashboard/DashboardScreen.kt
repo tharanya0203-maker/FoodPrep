@@ -79,6 +79,7 @@ import com.foodprep.readiness.ui.components.ReadinessGauge
 import com.foodprep.readiness.ui.components.ResponsiveContainer
 import com.foodprep.readiness.ui.pantry.PantryExpiryFilter
 import com.foodprep.readiness.ui.pantry.PantryFilterRequest
+import com.foodprep.readiness.ui.search.SearchFavoritesTab
 import com.foodprep.readiness.ui.theme.BerryWarm
 import com.foodprep.readiness.ui.theme.ForestGreen
 import com.foodprep.readiness.ui.theme.ForestGreenDeep
@@ -150,7 +151,8 @@ fun DashboardScreen(
     onOpenCategoryDetail: (PrepCategory) -> Unit,
     onOpenFoodDatabase: () -> Unit,
     onOpenFoodDetail: (String) -> Unit,
-    onOpenFoodSafety: () -> Unit
+    onOpenFoodSafety: () -> Unit,
+    onOpenSearchFavorites: (SearchFavoritesTab) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var expandedGuidelineId by remember { mutableStateOf<String?>(PreparationGuidelines.first().id) }
@@ -212,17 +214,31 @@ fun DashboardScreen(
                         }
                     }
 
-                    IconButton(
-                        onClick = onNavigateToSettings,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Tune,
-                            contentDescription = "Household settings",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        IconButton(
+                            onClick = { onOpenSearchFavorites(SearchFavoritesTab.FAVORITES) },
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Favorite,
+                                contentDescription = "Saved favorites",
+                                tint = BerryWarm
+                            )
+                        }
+                        IconButton(
+                            onClick = onNavigateToSettings,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = "Household settings",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
@@ -481,11 +497,7 @@ fun DashboardScreen(
                 SectionHeader(
                     title = "Favorites Preview",
                     actionLabel = "View all",
-                    onAction = {
-                        onOpenPantryWithFilter(
-                            PantryFilterRequest(expiryFilter = PantryExpiryFilter.FAVORITES)
-                        )
-                    }
+                    onAction = { onOpenSearchFavorites(SearchFavoritesTab.FAVORITES) }
                 )
             }
             item {

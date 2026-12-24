@@ -16,9 +16,10 @@ import kotlinx.coroutines.launch
         FoodItemEntity::class,
         WaterEntryEntity::class,
         ChecklistItemEntity::class,
-        EmergencyFoodEntryEntity::class
+        EmergencyFoodEntryEntity::class,
+        FavoriteCatalogEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class FoodPrepDatabase : RoomDatabase() {
@@ -26,6 +27,7 @@ abstract class FoodPrepDatabase : RoomDatabase() {
     abstract fun waterEntryDao(): WaterEntryDao
     abstract fun checklistDao(): ChecklistDao
     abstract fun emergencyFoodCatalogDao(): EmergencyFoodCatalogDao
+    abstract fun favoriteCatalogDao(): FavoriteCatalogDao
 
     companion object {
         const val DATABASE_NAME = "foodprep.db"
@@ -60,6 +62,19 @@ abstract class FoodPrepDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS favorite_catalog_entries (
+                        entryId TEXT NOT NULL PRIMARY KEY,
+                        savedAtEpochMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var instance: FoodPrepDatabase? = null
 
@@ -76,7 +91,7 @@ abstract class FoodPrepDatabase : RoomDatabase() {
                 FoodPrepDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
@@ -85,6 +100,9 @@ abstract class FoodPrepDatabase : RoomDatabase() {
                             database.waterEntryDao().insertAll(SeedData.starterWaterEntries())
                             database.checklistDao().insertAll(SeedData.starterChecklistItems())
                             database.emergencyFoodCatalogDao().insertAll(EmergencyFoodCatalogSeed.entries)
+                            listOf("cat_peanut_butter", "cat_white_rice", "cat_canned_beans").forEach { id ->
+                                database.favoriteCatalogDao().addFavorite(FavoriteCatalogEntity(entryId = id))
+                            }
                         }
                     }
 

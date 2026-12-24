@@ -490,7 +490,16 @@ fun CategoryDetailScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Icon(Icons.Rounded.ChevronRight, contentDescription = "Open details")
+                                IconButton(
+                                    onClick = { viewModel.toggleCatalogFavorite(entry.id) }
+                                ) {
+                                    val isFav = entry.id in uiState.favoriteCatalogIds
+                                    Icon(
+                                        imageVector = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                        contentDescription = if (isFav) "Remove favorite" else "Save favorite",
+                                        tint = if (isFav) BerryWarm else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }

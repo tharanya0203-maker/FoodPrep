@@ -25,6 +25,7 @@ data class CategoriesUiState(
     val waterEntries: List<WaterEntry> = emptyList(),
     val checklistItems: List<ReadinessChecklistItem> = emptyList(),
     val catalogEntries: List<EmergencyFoodEntry> = emptyList(),
+    val favoriteCatalogIds: Set<String> = emptySet(),
     val settings: HouseholdSettings = HouseholdSettings(),
     val summary: ReadinessSummary? = null
 ) {
@@ -64,13 +65,17 @@ class CategoriesViewModel(
         foodPrepRepository.observeWaterEntries(),
         foodPrepRepository.observeChecklistItems(),
         settingsRepository.observeSettings(),
-        foodPrepRepository.observeEmergencyCatalog()
-    ) { foodItems, waterEntries, checklistItems, settings, catalog ->
+        combine(
+            foodPrepRepository.observeEmergencyCatalog(),
+            foodPrepRepository.observeFavoriteCatalogIds()
+        ) { catalog, favIds -> catalog to favIds }
+    ) { foodItems, waterEntries, checklistItems, settings, (catalog, favIds) ->
         CategoriesUiState(
             foodItems = foodItems,
             waterEntries = waterEntries,
             checklistItems = checklistItems,
             catalogEntries = catalog,
+            favoriteCatalogIds = favIds,
             settings = settings,
             summary = calculator.calculate(foodItems, waterEntries, checklistItems, settings)
         )
@@ -94,6 +99,12 @@ class CategoriesViewModel(
 
     fun matchCatalogId(item: FoodItem): String? =
         uiState.value.catalogEntries.findBestMatchFor(item)?.id
+
+    fun toggleCatalogFavorite(entryId: String) {
+        viewModelScope.launch {
+            foodPrepRepository.toggleCatalogFavorite(entryId)
+        }
+    }
 
     companion object {
         fun factory(
