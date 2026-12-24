@@ -11,6 +11,7 @@ interface FoodPrepRepository {
     suspend fun upsertFoodItem(item: FoodItem): Long
     suspend fun deleteFoodItem(id: Long)
     suspend fun adjustFoodQuantity(id: Long, delta: Double)
+    suspend fun setFoodFavorite(id: Long, isFavorite: Boolean)
 
     fun observeWaterEntries(): Flow<List<WaterEntry>>
     suspend fun getAllWaterEntries(): List<WaterEntry>

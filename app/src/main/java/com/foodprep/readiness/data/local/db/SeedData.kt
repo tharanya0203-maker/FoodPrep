@@ -21,6 +21,7 @@ object SeedData {
                 storageLocation = StorageLocation.BASEMENT.name,
                 lotOrBarcode = "MYLAR-R01",
                 notes = "Sealed in Mylar bags with O2 absorbers",
+                isFavorite = true,
                 updatedAtEpochMillis = now
             ),
             FoodItemEntity(
@@ -69,6 +70,7 @@ object SeedData {
                 storageLocation = StorageLocation.CLOSET.name,
                 lotOrBarcode = "PB-411",
                 notes = "High calorie density, zero cooking needed",
+                isFavorite = true,
                 updatedAtEpochMillis = now
             ),
             FoodItemEntity(
@@ -81,6 +83,7 @@ object SeedData {
                 storageLocation = StorageLocation.GO_BAG.name,
                 lotOrBarcode = "FD-901",
                 notes = "Add boiling water; ideal for evacuation",
+                isFavorite = true,
                 updatedAtEpochMillis = now
             ),
             FoodItemEntity(

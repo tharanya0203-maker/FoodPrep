@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,7 @@ import kotlinx.coroutines.launch
         WaterEntryEntity::class,
         ChecklistItemEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class FoodPrepDatabase : RoomDatabase() {
@@ -26,6 +27,12 @@ abstract class FoodPrepDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "foodprep.db"
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE food_items ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
+            }
+        }
 
         @Volatile
         private var instance: FoodPrepDatabase? = null
@@ -43,6 +50,7 @@ abstract class FoodPrepDatabase : RoomDatabase() {
                 FoodPrepDatabase::class.java,
                 DATABASE_NAME
             )
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

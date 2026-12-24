@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 
 enum class PantryExpiryFilter(val label: String) {
     ALL("All"),
+    FAVORITES("Favorites"),
     EXPIRING("Expiring Soon"),
     EXPIRED("Expired")
 }
@@ -28,6 +29,13 @@ enum class PantrySortOrder(val label: String) {
     NAME_ASC("Name"),
     CALORIES_DESC("Calories")
 }
+
+data class PantryFilterRequest(
+    val query: String = "",
+    val category: FoodCategory? = null,
+    val expiryFilter: PantryExpiryFilter = PantryExpiryFilter.ALL,
+    val nonce: Long = System.currentTimeMillis()
+)
 
 data class PantryUiState(
     val items: List<FoodItem> = emptyList(),
@@ -62,6 +70,7 @@ class PantryViewModel(
         val filtered = allItems.filter { item ->
             val matchesQuery = trimmed.isEmpty() ||
                 item.name.lowercase().contains(trimmed) ||
+                item.category.displayName.lowercase().contains(trimmed) ||
                 item.storageLocation.displayName.lowercase().contains(trimmed) ||
                 item.notes.lowercase().contains(trimmed) ||
                 item.lotOrBarcode.lowercase().contains(trimmed)
@@ -69,6 +78,7 @@ class PantryViewModel(
             val status = item.expiryStatus(today, settings.expiryWarningDays)
             val matchesExpiry = when (expFilter) {
                 PantryExpiryFilter.ALL -> true
+                PantryExpiryFilter.FAVORITES -> item.isFavorite
                 PantryExpiryFilter.EXPIRING -> status == ExpiryStatus.URGENT || status == ExpiryStatus.EXPIRED
                 PantryExpiryFilter.EXPIRED -> status == ExpiryStatus.EXPIRED
             }
@@ -98,6 +108,12 @@ class PantryViewModel(
         initialValue = PantryUiState()
     )
 
+    fun applyFilterRequest(request: PantryFilterRequest) {
+        searchQuery.value = request.query
+        selectedCategory.value = request.category
+        expiryFilter.value = request.expiryFilter
+    }
+
     fun onSearchQueryChange(query: String) {
         searchQuery.value = query
     }
@@ -123,6 +139,12 @@ class PantryViewModel(
     fun adjustQuantity(id: Long, delta: Double) {
         viewModelScope.launch {
             repository.adjustFoodQuantity(id, delta)
+        }
+    }
+
+    fun toggleFavorite(item: FoodItem) {
+        viewModelScope.launch {
+            repository.setFoodFavorite(item.id, !item.isFavorite)
         }
     }
 

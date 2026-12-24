@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
@@ -61,24 +63,25 @@ import com.foodprep.readiness.ui.components.EmptyStateCard
 import com.foodprep.readiness.ui.components.ExpiryStatusBadge
 import com.foodprep.readiness.ui.components.FoodCategoryIllustration
 import com.foodprep.readiness.ui.components.ResponsiveContainer
+import com.foodprep.readiness.ui.theme.BerryWarm
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
 fun PantryScreen(
     viewModel: PantryViewModel,
-    initialExpiringOnly: Boolean = false,
-    onConsumeInitialFilter: () -> Unit = {}
+    pendingFilterRequest: PantryFilterRequest? = null,
+    onConsumeFilterRequest: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showEditor by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<FoodItem?>(null) }
     var itemToDelete by remember { mutableStateOf<FoodItem?>(null) }
 
-    LaunchedEffect(initialExpiringOnly) {
-        if (initialExpiringOnly) {
-            viewModel.onExpiryFilterChange(PantryExpiryFilter.EXPIRING)
-            onConsumeInitialFilter()
+    LaunchedEffect(pendingFilterRequest?.nonce) {
+        if (pendingFilterRequest != null) {
+            viewModel.applyFilterRequest(pendingFilterRequest)
+            onConsumeFilterRequest()
         }
     }
 
@@ -241,6 +244,7 @@ fun PantryScreen(
                                     editingItem = item
                                     showEditor = true
                                 },
+                                onToggleFavorite = { viewModel.toggleFavorite(item) },
                                 onIncrement = { viewModel.adjustQuantity(item.id, 1.0) },
                                 onDecrement = { viewModel.adjustQuantity(item.id, -1.0) },
                                 onDelete = { itemToDelete = item }
@@ -282,6 +286,7 @@ private fun FoodItemCard(
     item: FoodItem,
     warningWindowDays: Int,
     onEdit: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     onDelete: () -> Unit
@@ -300,9 +305,7 @@ private fun FoodItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onEdit),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         shape = MaterialTheme.shapes.medium
@@ -332,8 +335,17 @@ private fun FoodItemCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        Spacer(modifier = Modifier.padding(4.dp))
-                        ExpiryStatusBadge(status = status)
+                        IconButton(
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (item.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = if (item.isFavorite) "Remove favorite" else "Add favorite",
+                                tint = if (item.isFavorite) BerryWarm else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -343,12 +355,20 @@ private fun FoodItemCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = expirySummary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ExpiryStatusBadge(status = status)
+                        Text(
+                            text = expirySummary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 

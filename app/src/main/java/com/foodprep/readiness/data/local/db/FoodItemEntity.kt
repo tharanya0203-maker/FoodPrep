@@ -16,5 +16,6 @@ data class FoodItemEntity(
     val storageLocation: String,
     val lotOrBarcode: String,
     val notes: String,
+    val isFavorite: Boolean = false,
     val updatedAtEpochMillis: Long
 )

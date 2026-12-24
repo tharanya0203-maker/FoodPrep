@@ -37,6 +37,10 @@ class FoodPrepRepositoryImpl(
         foodDao.adjustQuantity(id, delta, System.currentTimeMillis())
     }
 
+    override suspend fun setFoodFavorite(id: Long, isFavorite: Boolean) {
+        foodDao.setFavorite(id, isFavorite, System.currentTimeMillis())
+    }
+
     override fun observeWaterEntries(): Flow<List<WaterEntry>> =
         waterDao.observeAll().map { list -> list.map { it.toDomain() } }
 

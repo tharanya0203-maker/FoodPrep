@@ -36,6 +36,61 @@ import com.foodprep.readiness.ui.theme.WarmCreamSoft
 import com.foodprep.readiness.ui.theme.WaterBlueLight
 
 /**
+ * Crisp FoodPrep brand emblem: shield with warm grain/leaf mark.
+ */
+@Composable
+fun FoodPrepLogo(
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.30f))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(ForestGreenDeep, ForestGreen, FreshGreen)
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(size * 0.68f)) {
+            val w = this.size.width
+            val h = this.size.height
+
+            val shield = Path().apply {
+                moveTo(w * 0.50f, h * 0.06f)
+                lineTo(w * 0.88f, h * 0.22f)
+                lineTo(w * 0.88f, h * 0.52f)
+                cubicTo(w * 0.88f, h * 0.74f, w * 0.70f, h * 0.88f, w * 0.50f, h * 0.94f)
+                cubicTo(w * 0.30f, h * 0.88f, w * 0.12f, h * 0.74f, w * 0.12f, h * 0.52f)
+                lineTo(w * 0.12f, h * 0.22f)
+                close()
+            }
+            drawPath(shield, color = PureWhite.copy(alpha = 0.96f))
+
+            val leaf = Path().apply {
+                moveTo(w * 0.50f, h * 0.24f)
+                cubicTo(w * 0.70f, h * 0.38f, w * 0.70f, h * 0.64f, w * 0.50f, h * 0.72f)
+                cubicTo(w * 0.30f, h * 0.64f, w * 0.30f, h * 0.38f, w * 0.50f, h * 0.24f)
+                close()
+            }
+            drawPath(
+                leaf,
+                brush = Brush.verticalGradient(colors = listOf(FreshGreenBright, ForestGreen))
+            )
+            drawLine(
+                color = WarmCream,
+                start = Offset(w * 0.50f, h * 0.36f),
+                end = Offset(w * 0.50f, h * 0.72f),
+                strokeWidth = w * 0.06f,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+/**
  * Scenic hero artwork representing stocked emergency pantry staples:
  * mason jar of golden grains, reserve tin can, water bottle, and fresh leaves.
  */

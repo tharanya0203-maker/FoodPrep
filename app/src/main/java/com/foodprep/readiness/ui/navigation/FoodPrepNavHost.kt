@@ -38,6 +38,7 @@ import com.foodprep.readiness.ui.checklist.ChecklistScreen
 import com.foodprep.readiness.ui.checklist.ChecklistViewModel
 import com.foodprep.readiness.ui.dashboard.DashboardScreen
 import com.foodprep.readiness.ui.dashboard.DashboardViewModel
+import com.foodprep.readiness.ui.pantry.PantryFilterRequest
 import com.foodprep.readiness.ui.pantry.PantryScreen
 import com.foodprep.readiness.ui.pantry.PantryViewModel
 import com.foodprep.readiness.ui.settings.SettingsScreen
@@ -53,7 +54,7 @@ fun FoodPrepNavHost(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    var pendingExpiringFilter by remember { mutableStateOf(false) }
+    var pendingPantryFilter by remember { mutableStateOf<PantryFilterRequest?>(null) }
 
     fun navigateTab(screen: Screen) {
         navController.navigate(screen.route) {
@@ -154,12 +155,13 @@ fun FoodPrepNavHost(container: AppContainer) {
                 )
                 DashboardScreen(
                     viewModel = vm,
-                    onNavigateToPantry = { filterExpiring ->
-                        pendingExpiringFilter = filterExpiring
+                    onOpenPantryWithFilter = { request ->
+                        pendingPantryFilter = request
                         navigateTab(Screen.Pantry)
                     },
                     onNavigateToWater = { navigateTab(Screen.Water) },
-                    onNavigateToChecklist = { navigateTab(Screen.Checklist) }
+                    onNavigateToChecklist = { navigateTab(Screen.Checklist) },
+                    onNavigateToSettings = { navigateTab(Screen.Settings) }
                 )
             }
 
@@ -172,8 +174,8 @@ fun FoodPrepNavHost(container: AppContainer) {
                 )
                 PantryScreen(
                     viewModel = vm,
-                    initialExpiringOnly = pendingExpiringFilter,
-                    onConsumeInitialFilter = { pendingExpiringFilter = false }
+                    pendingFilterRequest = pendingPantryFilter,
+                    onConsumeFilterRequest = { pendingPantryFilter = null }
                 )
             }
 

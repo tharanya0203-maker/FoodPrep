@@ -29,6 +29,9 @@ interface FoodItemDao {
     @Query("UPDATE food_items SET quantity = CASE WHEN (quantity + :delta) < 0 THEN 0 ELSE (quantity + :delta) END, updatedAtEpochMillis = :updatedAt WHERE id = :id")
     suspend fun adjustQuantity(id: Long, delta: Double, updatedAt: Long)
 
+    @Query("UPDATE food_items SET isFavorite = :isFavorite, updatedAtEpochMillis = :updatedAt WHERE id = :id")
+    suspend fun setFavorite(id: Long, isFavorite: Boolean, updatedAt: Long)
+
     @Query("DELETE FROM food_items WHERE id = :id")
     suspend fun deleteById(id: Long)
 

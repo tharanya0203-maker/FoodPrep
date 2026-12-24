@@ -1,5 +1,6 @@
 package com.foodprep.readiness.ui.dashboard
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,63 +15,138 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.foodprep.readiness.domain.model.FoodCategory
+import com.foodprep.readiness.domain.model.FoodItem
 import com.foodprep.readiness.domain.model.ReadinessSummary
 import com.foodprep.readiness.domain.usecase.ReadinessCalculator
+import com.foodprep.readiness.ui.components.ExpiryStatusBadge
 import com.foodprep.readiness.ui.components.FoodCategoryIllustration
 import com.foodprep.readiness.ui.components.FoodPrepHeroIllustration
+import com.foodprep.readiness.ui.components.FoodPrepLogo
 import com.foodprep.readiness.ui.components.MetricCard
 import com.foodprep.readiness.ui.components.ReadinessGauge
 import com.foodprep.readiness.ui.components.ResponsiveContainer
+import com.foodprep.readiness.ui.pantry.PantryExpiryFilter
+import com.foodprep.readiness.ui.pantry.PantryFilterRequest
+import com.foodprep.readiness.ui.theme.BerryWarm
 import com.foodprep.readiness.ui.theme.ForestGreen
 import com.foodprep.readiness.ui.theme.ForestGreenDeep
 import com.foodprep.readiness.ui.theme.FreshGreen
 import com.foodprep.readiness.ui.theme.FreshMintSoft
 import com.foodprep.readiness.ui.theme.PureWhite
 import com.foodprep.readiness.ui.theme.WaterBlueLight
+import java.time.LocalTime
 
-private val ReadinessTips = listOf(
-    "Rotate stock using FIFO (First-In, First-Out) so older items stay at the front of your shelves.",
-    "Keep at least 3 days of zero-cook meals (nut butter, canned protein, oats, bars) ready for blackouts.",
-    "An unopened fridge stays cold ~4 hours; a full freezer holds safe temperatures ~48 hours.",
-    "Store drinking water off bare concrete away from sunlight, and rotate tap-filled jugs every 6 months."
+private data class PrepGuideline(
+    val id: String,
+    val title: String,
+    val summary: String,
+    val details: String,
+    val actionLabel: String,
+    val destination: GuidelineDestination
+)
+
+private enum class GuidelineDestination {
+    PANTRY_EXPIRING,
+    WATER,
+    CHECKLIST,
+    PANTRY_ALL
+}
+
+private val PreparationGuidelines = listOf(
+    PrepGuideline(
+        id = "fifo",
+        title = "FIFO Stock Rotation",
+        summary = "Use earliest-expiring items first to keep reserves fresh.",
+        details = "Place newer purchases at the back of each shelf. Audit cans monthly for dents, swelling, rust, or moisture damage, and swap urgent items into weekly meals.",
+        actionLabel = "Review expiring food",
+        destination = GuidelineDestination.PANTRY_EXPIRING
+    ),
+    PrepGuideline(
+        id = "no_cook",
+        title = "72-Hour No-Cook Reserve",
+        summary = "Keep ready-to-eat staples accessible during outages.",
+        details = "Store nut butter, canned beans/fish, oats, energy bars, and dried fruit together with a heavy-duty manual can opener so your household can eat safely with zero power.",
+        actionLabel = "Browse pantry stock",
+        destination = GuidelineDestination.PANTRY_ALL
+    ),
+    PrepGuideline(
+        id = "water_safe",
+        title = "Safe Water Disinfection",
+        summary = "Boil for 1 minute or treat with unscented bleach.",
+        details = "When utilities fail, strain cloudy water through clean cloth first. A rolling boil for 1 min (3 min above 2,000 m) is safest; otherwise add 8 drops unscented bleach per gallon and wait 30 minutes.",
+        actionLabel = "Open Water guide",
+        destination = GuidelineDestination.WATER
+    ),
+    PrepGuideline(
+        id = "power_out",
+        title = "Power-Outage Food Safety",
+        summary = "Unopened fridge holds ~4 hrs; full freezer ~48 hrs.",
+        details = "Keep appliance doors closed and check internal temperature with a thermometer (safe threshold 4°C / 40°F). Eat refrigerated perishables first before dipping into shelf-stable emergency kits.",
+        actionLabel = "Check readiness list",
+        destination = GuidelineDestination.CHECKLIST
+    )
 )
 
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
-    onNavigateToPantry: (filterExpiring: Boolean) -> Unit,
+    onOpenPantryWithFilter: (PantryFilterRequest) -> Unit,
     onNavigateToWater: () -> Unit,
-    onNavigateToChecklist: () -> Unit
+    onNavigateToChecklist: () -> Unit,
+    onNavigateToSettings: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var expandedGuidelineId by remember { mutableStateOf<String?>(PreparationGuidelines.first().id) }
 
     if (uiState.isLoading || uiState.summary == null) {
         Box(
@@ -84,6 +160,14 @@ fun DashboardScreen(
 
     val summary = uiState.summary!!
     val settings = uiState.settings
+    val greeting = remember {
+        when (LocalTime.now().hour) {
+            in 5..11 -> "Good morning"
+            in 12..16 -> "Good afternoon"
+            in 17..21 -> "Good evening"
+            else -> "Stay prepared"
+        }
+    }
 
     ResponsiveContainer { layout ->
         LazyColumn(
@@ -92,20 +176,121 @@ fun DashboardScreen(
                 horizontal = layout.horizontalPadding,
                 vertical = 14.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 1. Brand Logo + Welcome Message + Settings shortcut
             item {
-                ForestHeroBanner(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        FoodPrepLogo(size = 46.dp)
+                        Column {
+                            Text(
+                                text = "$greeting, welcome to",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "FoodPrep",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onNavigateToSettings,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Household settings",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            // 2. Functional Live Search Bar
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = uiState.searchQuery,
+                        onValueChange = viewModel::onSearchQueryChange,
+                        placeholder = { Text("Search emergency foods, shelves, lots...") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        trailingIcon = {
+                            if (uiState.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = viewModel::clearSearch) {
+                                    Icon(Icons.Rounded.Clear, contentDescription = "Clear search")
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(
+                            onSearch = {
+                                if (uiState.searchQuery.isNotBlank()) {
+                                    onOpenPantryWithFilter(PantryFilterRequest(query = uiState.searchQuery))
+                                }
+                            }
+                        ),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    AnimatedVisibility(visible = uiState.searchQuery.isNotBlank()) {
+                        SearchResultsPreviewCard(
+                            query = uiState.searchQuery,
+                            results = uiState.searchResults,
+                            warningDays = settings.expiryWarningDays,
+                            onToggleFavorite = viewModel::toggleFavorite,
+                            onOpenItem = { item ->
+                                onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                            },
+                            onViewAll = {
+                                onOpenPantryWithFilter(PantryFilterRequest(query = uiState.searchQuery))
+                            }
+                        )
+                    }
+                }
+            }
+
+            // 3. Welcome Hero Banner with illustration
+            item {
+                ForestWelcomeBanner(
                     people = settings.totalPeople,
                     pets = settings.pets,
                     targetDays = settings.targetDays,
                     tier = summary.readinessTier,
-                    isCompact = layout.isCompact
+                    isCompact = layout.isCompact,
+                    onClick = { onOpenPantryWithFilter(PantryFilterRequest()) }
                 )
             }
 
+            // 4. Readiness Information Card
             item {
-                HeroReadinessCard(
+                ReadinessInfoCard(
                     summary = summary,
                     targetDays = settings.targetDays,
                     isCompact = layout.isCompact
@@ -116,11 +301,16 @@ fun DashboardScreen(
                 item {
                     AttentionAlertBanner(
                         summary = summary,
-                        onClick = { onNavigateToPantry(true) }
+                        onClick = {
+                            onOpenPantryWithFilter(
+                                PantryFilterRequest(expiryFilter = PantryExpiryFilter.EXPIRING)
+                            )
+                        }
                     )
                 }
             }
 
+            // Quick Metrics Grid (every card navigates)
             item {
                 if (layout.isExpanded) {
                     Row(
@@ -130,15 +320,15 @@ fun DashboardScreen(
                         MetricCard(
                             title = "CALORIES",
                             value = ReadinessCalculator.formatNumber(summary.usableCalories),
-                            subtitle = "Goal: ${ReadinessCalculator.formatNumber(summary.targetCalories)}",
+                            subtitle = "Goal ${ReadinessCalculator.formatNumber(summary.targetCalories)}",
                             icon = Icons.Rounded.LocalFireDepartment,
                             accentColor = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.weight(1f).clickable { onNavigateToPantry(false) }
+                            modifier = Modifier.weight(1f).clickable { onOpenPantryWithFilter(PantryFilterRequest()) }
                         )
                         MetricCard(
                             title = "WATER",
                             value = ReadinessCalculator.formatVolume(summary.totalWaterLiters, settings.unitSystem),
-                            subtitle = "Goal: ${ReadinessCalculator.formatVolume(summary.targetWaterLiters, settings.unitSystem)}",
+                            subtitle = "Goal ${ReadinessCalculator.formatVolume(summary.targetWaterLiters, settings.unitSystem)}",
                             icon = Icons.Rounded.WaterDrop,
                             accentColor = WaterBlueLight,
                             modifier = Modifier.weight(1f).clickable { onNavigateToWater() }
@@ -149,12 +339,12 @@ fun DashboardScreen(
                             subtitle = "${ReadinessCalculator.formatOneDecimal(summary.foodDaysCovered)}d food",
                             icon = Icons.Rounded.Inventory2,
                             accentColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f).clickable { onNavigateToPantry(false) }
+                            modifier = Modifier.weight(1f).clickable { onOpenPantryWithFilter(PantryFilterRequest()) }
                         )
                         MetricCard(
-                            title = "READY",
+                            title = "CHECKLIST",
                             value = "${summary.completedChecklistCount}/${summary.totalChecklistCount}",
-                            subtitle = "${summary.checklistScore}% done",
+                            subtitle = "${summary.checklistScore}% ready",
                             icon = Icons.Rounded.Checklist,
                             accentColor = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.weight(1f).clickable { onNavigateToChecklist() }
@@ -172,7 +362,7 @@ fun DashboardScreen(
                                 subtitle = "Goal ${ReadinessCalculator.formatNumber(summary.targetCalories)}",
                                 icon = Icons.Rounded.LocalFireDepartment,
                                 accentColor = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.weight(1f).clickable { onNavigateToPantry(false) }
+                                modifier = Modifier.weight(1f).clickable { onOpenPantryWithFilter(PantryFilterRequest()) }
                             )
                             MetricCard(
                                 title = "WATER",
@@ -193,7 +383,7 @@ fun DashboardScreen(
                                 subtitle = "${ReadinessCalculator.formatOneDecimal(summary.foodDaysCovered)} days food",
                                 icon = Icons.Rounded.Inventory2,
                                 accentColor = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.weight(1f).clickable { onNavigateToPantry(false) }
+                                modifier = Modifier.weight(1f).clickable { onOpenPantryWithFilter(PantryFilterRequest()) }
                             )
                             MetricCard(
                                 title = "CHECKLIST",
@@ -208,58 +398,108 @@ fun DashboardScreen(
                 }
             }
 
-            if (summary.categoryBreakdown.isNotEmpty()) {
+            // 5. Featured Emergency Foods
+            if (uiState.featuredItems.isNotEmpty()) {
                 item {
-                    CategoryBreakdownCard(summary = summary)
+                    SectionHeader(
+                        title = "Featured Emergency Foods",
+                        actionLabel = "See all",
+                        onAction = { onOpenPantryWithFilter(PantryFilterRequest()) }
+                    )
                 }
-            }
-
-            item {
-                val tipIndex = (summary.totalFoodItems + summary.completedChecklistCount) % ReadinessTips.size
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
+                item {
+                    LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
+                        contentPadding = PaddingValues(vertical = 2.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.tertiaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Lightbulb,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Preparedness Tip",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = ReadinessTips[tipIndex],
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        items(uiState.featuredItems, key = { it.id }) { item ->
+                            FeaturedFoodCard(
+                                item = item,
+                                warningDays = settings.expiryWarningDays,
+                                onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                onClick = {
+                                    onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                                }
                             )
                         }
                     }
                 }
+            }
+
+            // 6. Food Categories
+            item {
+                SectionHeader(
+                    title = "Food Categories",
+                    actionLabel = "Explore",
+                    onAction = { onOpenPantryWithFilter(PantryFilterRequest()) }
+                )
+            }
+            item {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
+                ) {
+                    items(FoodCategory.entries) { category ->
+                        CategoryTile(
+                            category = category,
+                            itemCount = uiState.categoryCounts[category] ?: 0,
+                            onClick = {
+                                onOpenPantryWithFilter(PantryFilterRequest(category = category))
+                            }
+                        )
+                    }
+                }
+            }
+
+            // 7. Favorites Preview
+            item {
+                SectionHeader(
+                    title = "Favorites Preview",
+                    actionLabel = "View all",
+                    onAction = {
+                        onOpenPantryWithFilter(
+                            PantryFilterRequest(expiryFilter = PantryExpiryFilter.FAVORITES)
+                        )
+                    }
+                )
+            }
+            item {
+                FavoritesPreviewSection(
+                    favorites = uiState.favoriteItems,
+                    onToggleFavorite = viewModel::toggleFavorite,
+                    onOpenFavorite = { item ->
+                        onOpenPantryWithFilter(PantryFilterRequest(query = item.name))
+                    },
+                    onBrowsePantry = { onOpenPantryWithFilter(PantryFilterRequest()) }
+                )
+            }
+
+            // 8. Preparation Guidelines (expandable + actionable links)
+            item {
+                SectionHeader(
+                    title = "Preparation Guidelines",
+                    actionLabel = "Checklist",
+                    onAction = onNavigateToChecklist
+                )
+            }
+            items(PreparationGuidelines, key = { it.id }) { guideline ->
+                GuidelineCard(
+                    guideline = guideline,
+                    expanded = expandedGuidelineId == guideline.id,
+                    onToggleExpand = {
+                        expandedGuidelineId = if (expandedGuidelineId == guideline.id) null else guideline.id
+                    },
+                    onActionClick = {
+                        when (guideline.destination) {
+                            GuidelineDestination.PANTRY_EXPIRING -> onOpenPantryWithFilter(
+                                PantryFilterRequest(expiryFilter = PantryExpiryFilter.EXPIRING)
+                            )
+                            GuidelineDestination.PANTRY_ALL -> onOpenPantryWithFilter(PantryFilterRequest())
+                            GuidelineDestination.WATER -> onNavigateToWater()
+                            GuidelineDestination.CHECKLIST -> onNavigateToChecklist()
+                        }
+                    }
+                )
             }
 
             item { Spacer(modifier = Modifier.height(14.dp)) }
@@ -268,22 +508,122 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun ForestHeroBanner(
+private fun SectionHeader(
+    title: String,
+    actionLabel: String,
+    onAction: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        TextButton(onClick = onAction) {
+            Text(text = actionLabel)
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchResultsPreviewCard(
+    query: String,
+    results: List<FoodItem>,
+    warningDays: Int,
+    onToggleFavorite: (FoodItem) -> Unit,
+    onOpenItem: (FoodItem) -> Unit,
+    onViewAll: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (results.isEmpty()) {
+                Text(
+                    text = "No stocked foods match \"$query\".",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(4.dp)
+                )
+            } else {
+                results.take(3).forEach { item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onOpenItem(item) }
+                            .padding(vertical = 4.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FoodCategoryIllustration(category = item.category, size = 40.dp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${ReadinessCalculator.formatQuantity(item.quantity)} ${item.unit} · ${item.storageLocation.displayName}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        ExpiryStatusBadge(status = item.expiryStatus(warningWindowDays = warningDays))
+                        IconButton(onClick = { onToggleFavorite(item) }, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                imageVector = if (item.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = "Toggle favorite",
+                                tint = if (item.isFavorite) BerryWarm else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = onViewAll,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text("Open all ${results.size} result${if (results.size == 1) "" else "s"} in Pantry")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ForestWelcomeBanner(
     people: Int,
     pets: Int,
     targetDays: Int,
     tier: String,
-    isCompact: Boolean
+    isCompact: Boolean,
+    onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(ForestGreenDeep, ForestGreen, FreshGreen)
-                )
-            )
+            .background(Brush.linearGradient(listOf(ForestGreenDeep, ForestGreen, FreshGreen)))
+            .clickable(onClick = onClick)
             .padding(horizontal = if (isCompact) 16.dp else 20.dp, vertical = 18.dp)
     ) {
         Row(
@@ -295,57 +635,50 @@ private fun ForestHeroBanner(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
+                Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(PureWhite.copy(alpha = 0.16f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shield,
-                        contentDescription = null,
-                        tint = FreshMintSoft,
-                        modifier = Modifier.size(13.dp)
-                    )
                     Text(
-                        text = tier.uppercase(),
+                        text = "${tier.uppercase()} · ${targetDays}-DAY GOAL",
                         style = MaterialTheme.typography.labelSmall,
                         color = FreshMintSoft
                     )
                 }
                 Text(
-                    text = "FoodPrep",
-                    style = if (isCompact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
+                    text = "Your pantry at a glance",
+                    style = MaterialTheme.typography.titleLarge,
                     color = PureWhite
                 )
                 Text(
                     text = "$people ${if (people == 1) "person" else "people"}" +
                         (if (pets > 0) " · $pets pet${if (pets == 1) "" else "s"}" else "") +
-                        " · $targetDays-day reserve goal",
+                        " · Tap to manage food reserves",
                     style = MaterialTheme.typography.bodySmall,
                     color = FreshMintSoft.copy(alpha = 0.92f)
                 )
             }
             FoodPrepHeroIllustration(
-                modifier = Modifier.size(width = if (isCompact) 104.dp else 132.dp, height = if (isCompact) 92.dp else 112.dp)
+                modifier = Modifier.size(
+                    width = if (isCompact) 100.dp else 128.dp,
+                    height = if (isCompact) 88.dp else 108.dp
+                )
             )
         }
     }
 }
 
 @Composable
-private fun HeroReadinessCard(
+private fun ReadinessInfoCard(
     summary: ReadinessSummary,
     targetDays: Int,
     isCompact: Boolean
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         shape = MaterialTheme.shapes.large
@@ -379,14 +712,14 @@ private fun HeroReadinessCard(
                     ReadinessGauge(
                         score = summary.overallScore,
                         tierLabel = summary.readinessTier,
-                        size = 140.dp,
+                        size = 138.dp,
                         strokeWidth = 13.dp
                     )
                     ReadinessBreakdownColumn(summary = summary, modifier = Modifier.weight(1f))
                 }
             }
             Text(
-                text = "Calculated offline against your $targetDays-day emergency horizon.",
+                text = "Readiness score calculated offline against your $targetDays-day emergency horizon.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -399,10 +732,7 @@ private fun ReadinessBreakdownColumn(
     summary: ReadinessSummary,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Column {
             Text(
                 text = "ESTIMATED AUTONOMY",
@@ -412,16 +742,14 @@ private fun ReadinessBreakdownColumn(
             Text(
                 text = "${ReadinessCalculator.formatOneDecimal(summary.estimatedSurvivalDays)} days",
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
+                fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Limiting factor: ${summary.limitingFactor}",
+                text = "Limit: ${summary.limitingFactor}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
         ScoreBarRow(label = "Food (40%)", score = summary.foodScore)
         ScoreBarRow(label = "Water (30%)", score = summary.waterScore)
         ScoreBarRow(label = "Checklist (20%)", score = summary.checklistScore)
@@ -431,21 +759,14 @@ private fun ReadinessBreakdownColumn(
 
 @Composable
 private fun ScoreBarRow(label: String, score: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(
-                text = "$score%",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Text(text = "$score%", style = MaterialTheme.typography.labelSmall)
         }
         LinearProgressIndicator(
             progress = { (score / 100f).coerceIn(0f, 1f) },
@@ -453,9 +774,269 @@ private fun ScoreBarRow(label: String, score: Int) {
             color = MaterialTheme.colorScheme.secondary,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(7.dp)
+                .height(6.dp)
                 .clip(RoundedCornerShape(50))
         )
+    }
+}
+
+@Composable
+private fun FeaturedFoodCard(
+    item: FoodItem,
+    warningDays: Int,
+    onToggleFavorite: () -> Unit,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .width(196.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = MaterialTheme.shapes.large
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                FoodCategoryIllustration(category = item.category, size = 54.dp)
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = if (item.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = if (item.isFavorite) "Remove from favorites" else "Save to favorites",
+                        tint = if (item.isFavorite) BerryWarm else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${ReadinessCalculator.formatQuantity(item.quantity)} ${item.unit} · ${ReadinessCalculator.formatNumber(item.totalCalories)} kcal",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            ExpiryStatusBadge(status = item.expiryStatus(warningWindowDays = warningDays))
+        }
+    }
+}
+
+@Composable
+private fun CategoryTile(
+    category: FoodCategory,
+    itemCount: Int,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .width(104.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            FoodCategoryIllustration(category = category, size = 48.dp)
+            Text(
+                text = category.displayName.substringBefore(" &").substringBefore(" /"),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "$itemCount item${if (itemCount == 1) "" else "s"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun FavoritesPreviewSection(
+    favorites: List<FoodItem>,
+    onToggleFavorite: (FoodItem) -> Unit,
+    onOpenFavorite: (FoodItem) -> Unit,
+    onBrowsePantry: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.large
+    ) {
+        if (favorites.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FavoriteBorder,
+                    contentDescription = null,
+                    tint = BerryWarm,
+                    modifier = Modifier.size(30.dp)
+                )
+                Text(text = "No favorites saved yet", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = "Tap the heart on any emergency food to pin it here for quick access.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                TextButton(onClick = onBrowsePantry) {
+                    Text("Browse Pantry")
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                favorites.take(3).forEach { item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onOpenFavorite(item) }
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FoodCategoryIllustration(category = item.category, size = 44.dp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${ReadinessCalculator.formatQuantity(item.quantity)} ${item.unit} · ${ReadinessCalculator.formatNumber(item.totalCalories)} kcal · ${item.storageLocation.displayName}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(onClick = { onToggleFavorite(item) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Favorite,
+                                contentDescription = "Remove from favorites",
+                                tint = BerryWarm
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuidelineCard(
+    guideline: PrepGuideline,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onActionClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggleExpand),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MenuBook,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = guideline.title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = guideline.summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (expanded) "Collapse guideline" else "Expand guideline",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = guideline.details,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    TextButton(
+                        onClick = onActionClick,
+                        contentPadding = PaddingValues(horizontal = 0.dp)
+                    ) {
+                        Text(guideline.actionLabel)
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -503,11 +1084,7 @@ private fun AttentionAlertBanner(
                     .background(contentColor.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.WarningAmber,
-                    contentDescription = null,
-                    tint = contentColor
-                )
+                Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = contentColor)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -521,76 +1098,7 @@ private fun AttentionAlertBanner(
                     color = contentColor
                 )
             }
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = "Review items",
-                tint = contentColor
-            )
-        }
-    }
-}
-
-@Composable
-private fun CategoryBreakdownCard(summary: ReadinessSummary) {
-    val maxCalories = summary.categoryBreakdown.maxOfOrNull { it.totalCalories }?.coerceAtLeast(1L) ?: 1L
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = MaterialTheme.shapes.large
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Calories by Food Group",
-                style = MaterialTheme.typography.titleMedium
-            )
-            summary.categoryBreakdown.take(5).forEach { entry ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    FoodCategoryIllustration(category = entry.category, size = 42.dp)
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "${entry.category.displayName} (${entry.itemCount})",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "${ReadinessCalculator.formatNumber(entry.totalCalories)} kcal",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        LinearProgressIndicator(
-                            progress = { (entry.totalCalories.toFloat() / maxCalories.toFloat()).coerceIn(0f, 1f) },
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(50))
-                        )
-                    }
-                }
-            }
+            Icon(Icons.Rounded.ChevronRight, contentDescription = "Review items", tint = contentColor)
         }
     }
 }

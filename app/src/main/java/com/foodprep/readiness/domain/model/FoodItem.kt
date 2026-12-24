@@ -21,6 +21,7 @@ data class FoodItem(
     val storageLocation: StorageLocation,
     val lotOrBarcode: String = "",
     val notes: String = "",
+    val isFavorite: Boolean = false,
     val updatedAtEpochMillis: Long = System.currentTimeMillis()
 ) {
     val totalCalories: Long

@@ -245,7 +245,8 @@ fun AddEditFoodSheet(
                                 expiryDateEpochDay = expiryDate.toEpochDay(),
                                 storageLocation = storageLocation,
                                 lotOrBarcode = lotCode.trim(),
-                                notes = notes.trim()
+                                notes = notes.trim(),
+                                isFavorite = existingItem?.isFavorite ?: false
                             )
                         )
                     },

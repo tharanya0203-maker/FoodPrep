@@ -22,6 +22,7 @@ fun FoodItemEntity.toDomain(): FoodItem = FoodItem(
     storageLocation = StorageLocation.fromName(storageLocation),
     lotOrBarcode = lotOrBarcode,
     notes = notes,
+    isFavorite = isFavorite,
     updatedAtEpochMillis = updatedAtEpochMillis
 )
 
@@ -36,6 +37,7 @@ fun FoodItem.toEntity(): FoodItemEntity = FoodItemEntity(
     storageLocation = storageLocation.name,
     lotOrBarcode = lotOrBarcode.trim(),
     notes = notes.trim(),
+    isFavorite = isFavorite,
     updatedAtEpochMillis = updatedAtEpochMillis
 )
 
